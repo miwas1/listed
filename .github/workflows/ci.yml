@@ -1,0 +1,27 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: pip install -r requirements.lock
+      - name: Python unit, API and acceptance tests (synthetic data, no credentials)
+        run: python -m unittest discover -v
+      - name: Web type check and production build
+        working-directory: web
+        run: npm ci && npm run build
+      - name: Browser tests against the synthetic fixture
+        run: |
+          python -m app.cli init && python -m app.cli seed
+          (uvicorn app.main:app --port 8001 &) && sleep 4
+          cd web && npx playwright install --with-deps chromium && npx playwright test
+        env: { APP_MODE: fixture, DATA_DIR: ./var }
+      - name: Secret scan
+        run: |
+          ! git grep -nE "CG-[A-Za-z0-9]{20,}" -- . ':!tests' ':!app/fixture.py'
+          ! git ls-files | grep -E "(^|/)\.env$|\.db$|sender\.key"

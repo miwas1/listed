@@ -15,6 +15,10 @@ def connect(path=None) -> sqlite3.Connection:
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys=ON")
     db.execute("PRAGMA busy_timeout=5000")
+    try:
+        db.execute("PRAGMA journal_mode=WAL")      # persistent; harmless if already set
+    except sqlite3.OperationalError:
+        pass
     return db
 
 
