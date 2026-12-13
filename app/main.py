@@ -20,7 +20,8 @@ app = FastAPI(title="Listed", version=VERSION, docs_url="/api/v1/docs", openapi_
 @app.on_event("startup")
 def _startup():
     s = settings()
-    s.require_live()
+    if s.app_mode not in ("fixture", "live"):
+        raise RuntimeError("APP_MODE must be fixture or live")   # the read-only web path needs no provider key
     db = connect()
     init(db)
     db.close()
