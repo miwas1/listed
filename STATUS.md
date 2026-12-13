@@ -13,7 +13,7 @@
 | 08 | [Research API](steps/08.md) | done | app/service.py main.py card.py; tests/test_api.py (API = CSV = card after a filter, guess does not leak, 404/410/422/503, 20 filter changes = 0 provider calls). |
 | 09 | [Reading and verification UI](steps/09.md) | done | web/src pages Home, Study, Event, Guess, Method; screenshots checked at 1440 and 390 px. |
 | 10 | [Acceptance suite](steps/10.md) | done | tests/test_acceptance.py + web/e2e/listed.spec.ts. `python -m unittest discover`: 70 OK. `npx playwright test`: 10 passed. `python -m app.cli verify`: OK on live data. |
-| 11 | [Reproducible deployment](steps/11.md) | in progress | Dockerfile, compose.yaml, deploy/ overlay. GCP VM `listed` (e2-medium, us-central1-a, project doc-classifier-psd), static IP 136.111.144.40. |
+| 11 | [Reproducible deployment](steps/11.md) | done | Dockerfile, compose.yaml, deploy/ overlay. GCP VM `listed` (e2-medium, us-central1-a, project doc-classifier-psd), static IP 136.111.144.40, Caddy HTTPS at https://136-111-144-40.sslip.io. Fresh clone + `docker compose up` in fixture mode reached /ready 200, `app.cli verify` OK, web runs as uid 10001. Hosted /health: worker alive, live study publishing incrementally (N=49 at last check). |
 | 12 | [Submission](steps/12.md) | open | README written. Owner still to do: demo video, X post, Earn submission. |
 
 ## Deviations from PLAN.md (deliberate, documented)
@@ -27,5 +27,7 @@
 
 ## Resume here
 
-- Finish step 11: start compose on the VM, confirm HTTPS, run verify there.
-- Then step 12 material. No secrets or raw payloads belong in this file.
+- Backfill of second-day, shifted and peer windows is still running on the VM; the study republishes every 15 minutes.
+- Re-take README screenshots from the hosted site once collection settles.
+- Owner: record the video, post on X, submit on Earn (docs/SUBMISSION.md), then add the video link to README.
+- Not yet done on the hosted site: `app.cli verify` after the backfill completes.
