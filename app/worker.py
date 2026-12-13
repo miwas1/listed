@@ -36,7 +36,6 @@ def _discover(ctx, args, beat):
         jobs.enqueue(ctx.db, "pools", {"mint": r["mint"]}, due=t, bucket=b)
         jobs.enqueue(ctx.db, "ohlcv", {"mint": r["mint"], "t0": r["t0"]}, due=t + 3000, bucket=b)
     windows.plan(ctx.db, t)
-    jobs.enqueue(ctx.db, "followups", {}, due=t + 60, bucket=str(t // 900))
 
 
 @job("pools")
@@ -109,7 +108,8 @@ def tick(ctx, t=None):
     t = t or now()
     jobs.reclaim(ctx.db, t)
     jobs.enqueue(ctx.db, "discover", {}, due=t, bucket=str(t // 1800))
-    jobs.enqueue(ctx.db, "publish", {}, due=t + 120, bucket=str(t // 900))
+    jobs.enqueue(ctx.db, "followups", {}, due=t, bucket=str(t // 300))      # evidence and peer planning
+    jobs.enqueue(ctx.db, "publish", {}, due=t + 60, bucket=str(t // 300))
     jobs.enqueue(ctx.db, "purge", {}, due=t, bucket=str(t // 900))
 
 
