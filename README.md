@@ -18,12 +18,12 @@ Listed is a repeatable research tool for a crypto journalist, a project analyst 
 ## What a reader can do
 
 1. Read one dated headline with its full denominator, for example "Buying activity fell for X of N tokens during the day after activation."
-2. See where the real activation falls on a token's hourly chart, then try another token.
-3. Open any token and click a number to see its operands, formula, source endpoint and UTC range, plus sampled Solana transactions.
-4. Change the sample (token class, multi-chain, minimum baseline, drop the five biggest, drop round trips, dust threshold, dates) and watch N and the result move. The URL carries the exact report.
+2. See where the real activation falls on a token's hourly chart (buyers or USD volume) and across the full cohort event-time curve (T−48h to T+48h), then try another token.
+3. Open any token and click a number to see its operands, formula, source endpoint and UTC range—including Day 2/7/14 repeat buying, pre-buyer exits ("sell-the-news"), top-5 buyer concentration, DEX venue breakdown, holder trajectory, and sampled Solana transactions.
+4. Change the sample (token class, multi-chain, `<24h` pool age, minimum baseline, drop the five biggest, drop round trips, dust threshold, dates), compare subgroups side by side, and watch N and the result move. The URL carries the exact report.
 5. Compare against the same tokens 72 hours earlier and against later-listed peers.
-6. Play "guess the listing" on a blind chart.
-7. Download the CSV or a 1200×630 share card that always matches the screen.
+6. Play "guess the listing" on a blind chart with a 5-token challenge scorecard benchmarked against the naive "pick the biggest spike" strategy.
+7. Download the summary CSV, flat per-token CSV, JSON bundle, or 1200×630 share cards (study and per-token, with dynamic Open Graph tags), embed via iframe, browse the study archive (`/history`), or subscribe via Atom (`/feed.xml`).
 
 If the study finds no consistent change, that is the result it reports.
 
@@ -74,7 +74,7 @@ Manual equivalents: `python -m app.cli collect --once --drain`, `python -m app.c
 ## Tests
 
 ```bash
-python -m unittest discover -v                 # 80 unit, API-contract, acceptance and review-regression tests, offline
+python -m unittest discover -v                 # 86 unit, API-contract, acceptance and review-regression tests, offline
 python -m engine.probe --live                  # optional bounded live smoke check (up to 26 requests)
 cd web && npx playwright install chromium && npx playwright test   # desktop 1440 px and mobile 390 px, needs the fixture server on :8001
 ```
@@ -91,6 +91,7 @@ CoinGecko data is the whole product. Base URL `https://pro-api.coingecko.com/api
 | `/onchain/networks/solana/tokens/{mint}/trades/range` | The core measurement: every swap leg in each 24-hour window, paged to the final cursor (Analyst endpoint). |
 | `/onchain/networks/solana/tokens/{mint}/pools` | Observed pool age, used for the "trading history before T" rule and peer matching. |
 | `/onchain/networks/solana/tokens/{mint}/ohlcv/hour` | Hourly price context on the token chart. |
+| `/onchain/networks/solana/tokens/{mint}/holders_chart` | Optional beta daily holder count trajectory around activation. |
 
 From those legs Listed computes, per token, `Δ = |B| − |A|` (distinct buying senders, day after minus day before), new-and-returning addresses `|F ∩ C| / |F|`, gross swap volume and median trade price, then a study-level median with a cluster-bootstrap interval, a 72-hour timing check and matched later-listed peers. The collector is resumable, validates every row, refuses to treat an error or a page cap as an empty market, and budgets its own usage. Data is attributed beside every chart and on every export ("Data by CoinGecko API", on-chain data via GeckoTerminal). Scores, labels and comparisons are Listed's own and are marked as such.
 

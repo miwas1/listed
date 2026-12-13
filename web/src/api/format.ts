@@ -19,18 +19,18 @@ export const hm = (t: number) => new Date(t * 1000).toLocaleString('en-GB', { ti
 export const shortMint = (m: string | null | undefined) => (m ? m.slice(0, 4) + '…' + m.slice(-4) : 'n/a')
 
 export const REASONS: Record<string, string> = {
-  non_solana: 'Not on Solana', unmapped: 'No platform mapping from CoinGecko yet', invalid_mint: 'Mint failed validation',
-  duplicate_mint: 'Later duplicate of the same mint', conflict: 'Coin ID now maps to a different mint', multi_chain: 'Also listed on another chain',
-  outside_dates: 'Outside the selected dates', pending: 'Day-after window has not closed yet', no_baseline: 'No trading in the day before (launch coincides with activation)',
-  empty_review: 'No trades reported in the day after; under review', capped: 'Too many trades to page fully within budget', incomplete: 'A window failed validation or could not be fetched',
-  not_collected: 'Not collected yet', expired: 'Cached input expired; awaiting refresh', dust_unavailable: 'Dust filter unavailable (a trade has no USD amount)',
-  short_baseline: 'Oldest pool is under 24 hours old at listing (no full day before)',
-  below_min_before: 'Fewer prior buying addresses than the minimum', top5_pre_volume: 'Removed: top five by pre-event volume',
-  category_stable: 'Stablecoin', category_unknown: 'Unclassified', category_wrapped: 'Wrapped asset', category_tokenized_asset: 'Tokenized asset',
+  non_solana: 'Not on Solana', unmapped: 'CoinGecko has not linked it to a token address yet', invalid_mint: 'Token address is not valid',
+  duplicate_mint: 'Same token listed again later', conflict: 'CoinGecko now points this coin at a different token', multi_chain: 'Also exists on another blockchain',
+  outside_dates: 'Outside the dates you picked', pending: 'Listed less than a day ago', no_baseline: 'No trading the day before (it launched as it was listed)',
+  empty_review: 'No trades reported the day after; being checked', capped: 'Too many trades to read in full', incomplete: 'Some of its data failed our checks',
+  not_collected: 'Not collected yet', expired: 'Data is being refreshed', dust_unavailable: 'A trade has no dollar value, so tiny buys cannot be filtered',
+  short_baseline: 'Started trading less than a day before listing',
+  below_min_before: 'Too few buying wallets the day before', top5_pre_volume: 'Removed: one of the five most-traded tokens',
+  category_stable: 'Stablecoin', category_unknown: 'Type not known', category_wrapped: 'Wrapped asset', category_tokenized_asset: 'Tokenized asset',
   category_lending_receipt: 'Lending or staking receipt', category_community: 'Community token', category_protocol: 'Protocol token',
 }
 export const reason = (r: string | null | undefined) => (r ? REASONS[r] ?? r.replace(/_/g, ' ') : '')
 export const STATES: Record<string, string> = {
-  complete: 'complete', capped: 'page cap reached', empty_review: 'no trades reported', error: 'failed validation', unavailable: 'unavailable',
-  not_collected: 'not collected yet', pending: 'pending', expired: 'expired',
+  complete: 'complete', capped: 'too many trades to read in full', empty_review: 'no trades reported', error: 'failed our checks', unavailable: 'unavailable',
+  not_collected: 'not collected yet', pending: 'not finished yet', expired: 'being refreshed',
 }

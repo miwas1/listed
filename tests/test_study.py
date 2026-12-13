@@ -136,7 +136,7 @@ class StudyTests(unittest.TestCase):
         self.assertEqual((base["n"], base["reasons"]), (9, {"category_stable": 1, "multi_chain": 1, "pending": 1}))
         self.assertEqual(sum(x["count"] for x in base["funnel"][-2:-1]), 9)
         d5 = study.aggregate(fr, {"drop5": "1"})
-        self.assertEqual(d5["notes"]["drop5"], "disabled: fewer than ten eligible priced rows")
+        self.assertEqual(d5["notes"]["drop5"], "the 'remove the five most-traded tokens' rule is off because fewer than ten tokens have a dollar value on every trade")
         wide = study.aggregate(fr, {"class": "community,stable", "multi": 1, "drop5": 1})
         self.assertEqual((wide["n"], wide["reasons"]["top5_pre_volume"]), (6, 5))
         self.assertEqual(len(wide["points"]), wide["n"])

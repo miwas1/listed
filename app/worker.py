@@ -35,6 +35,7 @@ def _discover(ctx, args, beat):
         b = str(t // (6 * 3600))
         jobs.enqueue(ctx.db, "pools", {"mint": r["mint"]}, due=t, bucket=b)
         jobs.enqueue(ctx.db, "ohlcv", {"mint": r["mint"], "t0": r["t0"]}, due=t + 3000, bucket=b)
+        jobs.enqueue(ctx.db, "holders", {"mint": r["mint"]}, due=t + 3600, bucket=b)
     windows.plan(ctx.db, t)
 
 
@@ -46,6 +47,11 @@ def _pools(ctx, args, beat):
 @job("ohlcv")
 def _ohlcv(ctx, args, beat):
     context.fetch_ohlcv(ctx.db, ctx.cg, args["mint"], args["t0"], now())
+
+
+@job("holders")
+def _holders(ctx, args, beat):
+    context.fetch_holders(ctx.db, ctx.cg, args["mint"], now())
 
 
 @job("window")

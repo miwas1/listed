@@ -65,3 +65,41 @@ def fetch_ohlcv(db, cg, mint, t0, t):
             out.append([int(c[0])] + [dec(x) for x in c[1:6]])
     out.sort()
     return _store(db, "ohlcv", mint, t, {"candles": out, "end": end}, variant=f"t0={t0}")
+
+
+def fetch_holders(db, cg, mint, t):
+    """Optional beta daily holder count series from CoinGecko Onchain API."""
+    from .providers.cg import ProviderError
+    try:
+        p = cg.get(f"/onchain/networks/solana/tokens/{mint}/holders_chart", {"days": 30})
+    except ProviderError as e:
+        if e.kind == "request":
+            return _store(db, "holders", mint, t, {"series": [], "unavailable": e.reason})
+        raise
+    raw = (((p.get("data") or {}).get("attributes") or {}).get("token_holders_list")) or []
+    out = []
+    for row in raw:
+        if not isinstance(row, list) or len(row) < 2:
+            continue
+        ts_raw, cnt_raw = row[0], row[1]
+        ts = iso_sec(ts_raw) if isinstance(ts_raw, str) else None
+        if ts is None:
+            try:
+                ts = int(ts_raw)
+                if ts > 10 ** 12:
+                    ts //= 1000
+            except Exception:
+                continue
+        try:
+            cnt = int(float(cnt_raw))
+        except Exception:
+            continue
+        if ts > 0 and cnt >= 0:
+            out.append([ts, cnt])
+    out.sort(key=lambda x: x[0])
+    # deduplicate by timestamp, keeping the last reported value
+    dedup = {}
+    for ts, cnt in out:
+        dedup[ts] = cnt
+    series = [[ts, dedup[ts]] for ts in sorted(dedup)]
+    return _store(db, "holders", mint, t, {"series": series})

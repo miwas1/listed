@@ -42,10 +42,17 @@ def profiles(as_of):
     out[9]["plat"] = {"base": "0xfixture"}                             # multi-chain
     out[10]["labels"] = ["Solana Ecosystem"]                           # unknown class
     out[11]["labels"] = ["Solana Ecosystem", "Derivatives"]            # protocol
+    out[17]["labels"] = ["Solana Ecosystem", "DeFi"]                   # protocol
+    out[18]["labels"] = ["Solana Ecosystem", "Infrastructure"]         # protocol
+    out[22]["labels"] = ["Solana Ecosystem", "DeFi"]                   # protocol
     for k in (12, 13, 14):
         out[k]["issuer"] = "Fixture Issuer Ltd"                        # one issuer batch
     out[15]["flags"].add("empty_B")
     out[16]["t0"] = as_of - 3600 * 10                                  # not yet mature
+    for k in (22, 23, 24):                                             # mature for D7 retention
+        out[k]["t0"] = as_of - 8 * DAY - (k - 22) * 9000 - 137 * k - 3722
+    for k in (25, 26, 27):                                             # mature for D7 and D14 retention
+        out[k]["t0"] = as_of - 15 * DAY - (k - 25) * 9000 - 137 * k - 3722
     return out
 
 
@@ -108,9 +115,27 @@ def handler_for(profs):
         mint = path.split("/tokens/")[1].split("/")[0]
         p = by_mint[mint]
         if path.endswith("/pools"):
+            dexes = ("raydium", "orca", "meteora", "pumpswap")
             created = datetime.fromtimestamp(p["t0"] - p["born"] * 3600, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-            return httpx.Response(200, json={"data": [{"attributes": {"address": f"FixPool{p['i']:02d}A", "pool_created_at": created, "name": f"{p['symbol']} / SOL"},
-                                                       "relationships": {"dex": {"data": {"id": "fixture-dex"}}}}]})
+            created_b = datetime.fromtimestamp(p["t0"] - max(12, p["born"] - 6) * 3600, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            return httpx.Response(200, json={"data": [
+                {"attributes": {"address": f"FixPool{p['i']:02d}A", "pool_created_at": created, "name": f"{p['symbol']} / SOL"},
+                 "relationships": {"dex": {"data": {"id": dexes[p["i"] % len(dexes)]}}}},
+                {"attributes": {"address": f"FixPool{p['i']:02d}B", "pool_created_at": created_b, "name": f"{p['symbol']} / USDC"},
+                 "relationships": {"dex": {"data": {"id": dexes[(p["i"] + 1) % len(dexes)]}}}},
+            ]})
+        if path.endswith("/holders_chart"):
+            base_day = (p["t0"] // DAY) * DAY
+            base_h = 400 + p["base"] * 35 + p["i"] * 25
+            rows = []
+            for d_off in range(-10, 16):
+                ts = base_day + d_off * DAY
+                if ts < p["t0"] - p["born"] * 3600:
+                    continue
+                drift = 1.0 + (0.04 * (p["boost"] - 0.8) if d_off >= 1 else 0.01 * d_off)
+                val = max(10, int(base_h * drift + d_off * (3 if p["boost"] >= 1.3 else -2)))
+                rows.append([ts, val])
+            return httpx.Response(200, json={"data": {"attributes": {"token_holders_list": rows}}})
         if path.endswith("/ohlcv/hour"):
             end = int(q["before_timestamp"]) + 1
             rows = []
@@ -174,6 +199,7 @@ def seed(db, as_of=None):
     for r in db.execute("SELECT id,mint,t0 FROM activation WHERE status='ok'").fetchall():
         context.fetch_pools(db, cg, r["mint"], as_of)
         context.fetch_ohlcv(db, cg, r["mint"], r["t0"], as_of)
+        context.fetch_holders(db, cg, r["mint"], as_of)
     windows.plan(db, as_of)
 
     def drain():

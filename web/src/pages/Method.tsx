@@ -2,15 +2,17 @@ import { Link } from 'react-router-dom'
 import { Credit, useApi } from '../components/Shared'
 
 const SECTIONS = [
-  { id: 'event', label: 'The event' },
-  { id: 'windows', label: 'The windows' },
-  { id: 'delta', label: 'Buying addresses' },
-  { id: 'repeat', label: 'Repeat buying' },
-  { id: 'uncertainty', label: 'Uncertainty' },
-  { id: 'comparisons', label: 'Comparisons' },
-  { id: 'limits', label: 'Limitations' },
+  { id: 'short', label: 'In short' },
+  { id: 'event', label: 'What counts as a listing' },
+  { id: 'windows', label: 'The days we compare' },
+  { id: 'delta', label: 'How we count buyers' },
+  { id: 'repeat', label: 'Who came back' },
+  { id: 'selling', label: 'Selling and other measures' },
+  { id: 'uncertainty', label: 'How sure are we?' },
+  { id: 'comparisons', label: 'Sanity checks' },
+  { id: 'limits', label: 'What this cannot tell you' },
   { id: 'solana', label: 'How Solana is used' },
-  { id: 'privacy', label: 'Privacy & data' },
+  { id: 'privacy', label: 'Privacy' },
   { id: 'corrections', label: 'Corrections' },
 ]
 
@@ -18,71 +20,90 @@ export default function Method() {
   const h = useApi<{ version: string; mode: string }>('/health')
   return (
     <div className="method-layout">
-      <aside className="method-toc" aria-label="On this page">
+      <header className="hero-panel method-intro">
+        <p className="kicker">Methodology</p>
+        <h1>How Listed measures a listing</h1>
+        <p className="dek">When a Solana token gets listed on CoinGecko, has the rush of buying already happened? Here’s what we count, how we check the result, and where the data has limits.</p>
+      </header>
+
+      <nav className="method-toc" aria-label="On this page">
         <h3>On this page</h3>
         <ul>
           {SECTIONS.map((s) => <li key={s.id}><a href={`#${s.id}`}>{s.label}</a></li>)}
         </ul>
-      </aside>
+      </nav>
 
-      <article className="card prose" style={{ margin: 0, maxWidth: 'none' }}>
-        <p className="kicker"><span className="kicker-pill">Method, limitations and privacy</span></p>
-        <h1>How Listed measures a listing</h1>
-        <p className="dek">Listed asks one question: when a Solana token appears on CoinGecko, has the buying rush already happened, and which addresses buy again the next day? Everything below is what the numbers do and do not mean.</p>
-
-        <h2 id="event">The event</h2>
-        <p>An <strong>activation</strong> is the Unix second CoinGecko returns as <code>activated_at</code> in its list of the 200 most recently added coins. It is not the mint’s creation time, a token launch, an exchange listing or the moment anyone first saw the token. Each coin is tied to one exact, case-sensitive Solana mint through CoinGecko’s platform map; names and tickers are never used to match.</p>
-
-        <h2 id="windows">The windows</h2>
+      <article className="card prose">
+        <h2 id="short">In short</h2>
         <ul>
-          <li><strong>A</strong> = [T − 24h, T): the day before. <strong>B</strong> = [T, T + 24h): the day after. <strong>C</strong> = [T + 24h, T + 48h): the second day.</li>
-          <li>Starts are inclusive and ends exclusive, in UTC, anchored on the exact activation second.</li>
-          <li>A window is used only when every page of its trade history was read to the provider’s final cursor and every row passed validation. A window that hits the page budget, fails a check or returns nothing is labelled and left out rather than estimated.</li>
+          <li>We take the 200 coins CoinGecko added most recently and keep the Solana tokens with full trading data.</li>
+          <li>For each token we count how many different wallets bought it in the 24 hours before the listing and in the 24 hours after.</li>
+          <li>We compare the two days. Every token counts the same, however big it is.</li>
+          <li>A wallet is not a person, and a change around a listing is not proof the listing caused it.</li>
+          <li>Any number on a token’s page can be opened to see how it was worked out, and sample trades are checked on Solana itself.</li>
         </ul>
 
-        <h2 id="delta">Buying addresses</h2>
-        <p>A <strong>buy</strong> is a reported swap leg whose received token is exactly the studied mint. For each window Listed counts the distinct transaction senders with at least one buy, across every pool. The headline measure per token is</p>
+        <h2 id="event">What counts as a listing</h2>
+        <p>A <strong>listing</strong> is the exact second CoinGecko says it added a coin (the <code>activated_at</code> field in its list of newly added coins). It is not when the token was created, launched or listed on an exchange, and it is not when anyone first noticed it. Each coin is tied to one exact Solana token address using CoinGecko’s own records. We never match tokens by name or ticker, because those are not unique.</p>
+
+        <h2 id="windows">The days we compare</h2>
+        <ul>
+          <li><strong>The day before (A):</strong> the 24 hours up to the listing. <strong>The day after (B):</strong> the 24 hours from the listing. <strong>The second day (C):</strong> the 24 hours after that.</li>
+          <li>All times are UTC and measured from the exact listing second.</li>
+          <li>A day is used only if we could read every one of its trades and every trade passed our checks. If a token has too many trades to read in full, fails a check or shows no trades, we label it and leave it out. We never estimate.</li>
+        </ul>
+
+        <h2 id="delta">How we count buyers</h2>
+        <p>A <strong>buy</strong> is any trade in which a wallet received exactly this token. For each day we count the number of different wallets with at least one buy, across every trading pool. A wallet that buys ten times is counted once. The main result for each token is:</p>
         <p className="formula">Δ = |B| − |A|</p>
-        <p>Each mint gets one vote. The study reports the median of the per-token changes, the middle 50%, and how many tokens rose, fell or tied, always with the number of tokens.</p>
+        <p>In words: buying wallets the day after, minus buying wallets the day before. The study then reports the change for the typical token (the median: half the tokens are above it and half below), the range covering the middle half of tokens, and how many tokens went up, down or stayed level.</p>
 
-        <h2 id="repeat">Repeat buying</h2>
-        <p className="formula">F = B ∖ A (bought on day one, absent the day before) · R = F ∩ C · rate = |R| / |F|</p>
-        <p>“New” means absent during the prior 24 hours, not a first-ever purchase. The rate measures buying again, not continued holding. The pooled figure counts address–token pairs, so one address in two tokens counts twice.</p>
+        <h2 id="repeat">Who came back (next day, a week later, two weeks later)</h2>
+        <p className="formula">F = B ∖ A (bought on listing day, not the day before) · R = F ∩ a later day · rate = |R| / |F|</p>
+        <p>In words: take the wallets that bought on listing day but not the day before, and see what share of them bought again on the second day, on day 7 and on day 14. “New” means the wallet did not buy in the previous 24 hours; it may have bought earlier than that. This measures buying again, not still holding. When we add all wallets together, a wallet that bought two tokens is counted once for each.</p>
 
-        <h2 id="uncertainty">Uncertainty</h2>
+        <h2 id="selling">Selling and other measures</h2>
         <ul>
-          <li>Below 5 tokens only individual cases are shown. From 5 to 19 the study is a descriptive pilot with no interval. From 20 tokens and 10 issuer clusters, a 95% interval for the median comes from 2,000 cluster-bootstrap draws (seed 1729).</li>
-          <li>The interval describes sample variability only. It cannot fix selection or measurement bias, and spanning zero does not prove “no change”.</li>
-          <li>A leave-one-token-out range shows whether a single token drives the result.</li>
+          <li><strong>Earlier buyers who sold (“sell the news”):</strong> the share of wallets that bought the day before the listing and sold at least once on listing day. Formula: <code>|Buyers_A ∩ Sellers_B| / |Buyers_A|</code>. Selling once does not mean the wallet sold everything.</li>
+          <li><strong>The hour-by-hour curve:</strong> for each token, buying wallets per hour from two days before to two days after the listing. In the “compared with normal” view, each token’s hours are divided by its own average hour in the day before the listing, so a small token counts as much as a big one.</li>
+          <li><strong>Biggest buyers and exchanges:</strong> the share of buying dollars that came from the single biggest and the five biggest buying wallets. We only show it when there are at least five buyers and every buy has a dollar value. Trades are matched to exchanges using the trading pools visible today; anything we cannot match is grouped as “other”.</li>
+          <li><strong>Number of holders:</strong> when CoinGecko’s beta <code>holders_chart</code> data is available, we compare the last daily holder count before the listing with the first one at least a day after.</li>
         </ul>
 
-        <h2 id="comparisons">Comparisons</h2>
+        <h2 id="uncertainty">How sure are we?</h2>
         <ul>
-          <li><strong>Timing check.</strong> The same calculation is repeated for the same tokens 72 hours earlier, on windows that never overlap A or B. A similar jump there weakens the idea that activation day was unusual.</li>
-          <li><strong>Later-listed peers.</strong> Up to three tokens that CoinGecko activated later are matched on pre-event pool age, volume, buyers and price move, then measured over the same hours. Peer features are frozen before any outcome is fetched. They are selected on eventually being listed, which is disclosed, and no causal claim is made.</li>
+          <li>With fewer than 5 tokens we only show them one by one. With 5 to 19 we describe what we see but give no margin of error. With at least 20 tokens from at least 10 different issuers, we give a 95% margin of error for the typical change. It comes from re-drawing the sample 2,000 times, keeping tokens from the same issuer together (a “cluster bootstrap”, fixed starting seed 1729).</li>
+          <li>That margin of error only covers the luck of which tokens happened to be in the sample. It cannot fix a biased sample or a flawed measure, and a range that includes zero does not prove nothing changed.</li>
+          <li>We also remove each token in turn and recompute, to show whether one token alone drives the result.</li>
         </ul>
 
-        <h2 id="limits">Limitations</h2>
+        <h2 id="comparisons">Sanity checks</h2>
         <ul>
-          <li><strong>Addresses are not people.</strong> A router, a bot or one person with several wallets distorts sender counts. A robustness switch drops transactions that both buy and sell the token; a dust switch ignores buys under $1 or $10.</li>
-          <li><strong>The sample is the rolling list of the latest 200 activations</strong> at the run time. It is not every historical listing, and very busy tokens whose trade history exceeds the page budget are excluded and counted.</li>
-          <li><strong>Nothing here is causal.</strong> Tokens are often listed because they are already active. Listed describes activity observed around activation.</li>
-          <li><strong>Volume</strong> is gross observed swap volume; multi-hop trades can add more than one leg. <strong>Price</strong> uses the median of the token’s own trade prices in two one-hour windows and needs at least three prices in each.</li>
-          <li>Pool age comes from pools visible today, which is a survivor-biased proxy.</li>
+          <li><strong>Was listing day unusual?</strong> We repeat the same count for the same tokens three days earlier, on days that do not overlap the ones above. If an ordinary day shows a similar change, listing day was not special.</li>
+          <li><strong>Similar tokens listed later.</strong> For each token we look for up to three tokens that CoinGecko listed later and that looked alike beforehand (trading age, dollars traded, buyers, price move), and measure them over the same hours. We lock in what “alike” means before looking at any results. All of these tokens did eventually get listed, so this is not a fair test of cause, and we make no such claim.</li>
+        </ul>
+
+        <h2 id="limits">What this cannot tell you</h2>
+        <ul>
+          <li><strong>Wallets are not people.</strong> Trading bots, routing services and people with several wallets all distort the count. Two switches in the full report help: one ignores trades that buy and sell the token at once, the other ignores buys under $1 or $10.</li>
+          <li><strong>It is not every listing.</strong> The sample is the 200 coins CoinGecko added most recently when the study ran. Very busy tokens with too many trades to read in full are left out, and we say how many.</li>
+          <li><strong>Nothing here proves cause.</strong> Tokens often get listed because they are already busy. Listed describes what happened around a listing, not what the listing did.</li>
+          <li><strong>Dollars traded</strong> counts buys and sells together, and a trade routed through several pools can be counted more than once. <strong>Price</strong> compares the middle trade price in the hour before the listing with the hour a day later, and needs at least three prices in each.</li>
+          <li>How long a token has been trading is judged from the trading pools visible today, so pools that have since disappeared are missed.</li>
         </ul>
 
         <h2 id="solana">How Solana is used</h2>
-        <p>Every count is built from Solana DEX swap legs. For each token, one buy from the day before, one from the day after and one by a repeat sender are fetched from Solana mainnet by signature at finalized commitment. Listed confirms the transaction succeeded, the signature matches and the studied mint appears in its token balances, and reports whether the sender directly received the token or is only a fee-payer proxy. Each checked transaction links to Solana Explorer.</p>
+        <p>Every count is built from trades on Solana’s decentralised exchanges. For each token we pick one buy from the day before, one from the day after and one by a returning wallet, and look each up directly on the Solana blockchain. We confirm that the trade went through, that it is the same trade, and that it involved this token, and we say whether the wallet received the token itself or only paid for the trade. Each checked trade links to Solana Explorer so you can see it yourself.</p>
 
-        <h2 id="privacy">Privacy and data handling</h2>
+        <h2 id="privacy">Privacy and unchanging reports</h2>
         <ul>
-          <li>No wallet connection, accounts, cookies or analytics.</li>
-          <li>Sender addresses are stored only as keyed hashes in a private working cache that is refreshed or deleted within 24 hours. They never appear in pages, exports or the API.</li>
-          <li>Published studies are immutable and expire with their inputs. An expired link says so and is never relabelled with newer data.</li>
+          <li>You never connect a wallet. There are no accounts, cookies or analytics.</li>
+          <li>We never store or show wallet addresses as they are. They are scrambled with a secret key, kept only in a private working store, and refreshed or deleted within 24 hours. They never appear in pages, downloads or the API.</li>
+          <li>A published study is never edited. Each one carries a fingerprint (a SHA-256 digest) that would change if its data did, and stays available for seven days so links keep working. You can follow new studies with the <a href="/feed.xml" target="_blank" rel="noopener">feed</a> or browse <Link to="/history">earlier studies</Link>.</li>
         </ul>
 
         <h2 id="corrections">Corrections and version</h2>
-        <p>Counts, labels and comparisons are computed by Listed and are not CoinGecko fields. If a number looks wrong, the token page shows its operands, source endpoint and time range so it can be reproduced. Release {h.data?.version ?? ''}{h.data?.mode === 'fixture' ? ' · running on synthetic test data' : ''}.</p>
+        <p>The counts, labels and comparisons are worked out by Listed; they are not CoinGecko’s own figures. If a number looks wrong, the token’s page shows what went into it, where the data came from and the exact time range, so anyone can redo it. Release {h.data?.version ?? ''}{h.data?.mode === 'fixture' ? ' · running on invented test data' : ''}.</p>
         <Credit />
         <div className="actions" style={{ marginBottom: 0 }}>
           <Link className="btn ghost" to="/">← Back to the study</Link>

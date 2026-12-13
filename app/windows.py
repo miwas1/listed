@@ -52,10 +52,52 @@ def summarize_capture(db, cap, mint, lo):
     rt = db.execute("SELECT COUNT(*) FROM (SELECT sig FROM leg WHERE capture_id=? GROUP BY sig "
                     "HAVING SUM(to_mint=?)>0 AND SUM(from_mint=?)>0)", (cap["id"], mint, mint)).fetchone()[0]
     oldest = db.execute("SELECT MIN(sec),MAX(sec) FROM leg WHERE capture_id=?", (cap["id"],)).fetchone()
-    return "complete", dict(base, buyers=len(w.buyers), legs=w.legs, buys=buys, sells=sells,
+    struct = window_structure(db, cap["id"], mint)
+    return "complete", dict(base, buyers=len(w.buyers), sellers=struct["sellers"], legs=w.legs, buys=buys, sells=sells,
                             gross_usd=format(w.gross_usd, "f") if w.gross_usd is not None else None,
+                            buy_usd=struct["buy_usd"], top1_buyer_share=struct["top1_buyer_share"],
+                            top5_buyer_share=struct["top5_buyer_share"], pool_breakdown=struct["pool_breakdown"],
                             hours=list(w.hours), hours_usd=[format(x, "f") for x in hours_usd] if priced else None,
                             roundtrip_sigs=rt, oldest=oldest[0], newest=oldest[1])
+
+
+def window_structure(db, capture_id, mint):
+    """Per-window seller count, buyer USD concentration, and per-pool counts. No sender tags returned."""
+    sellers, buyer_usd, pools = set(), {}, {}
+    buy_priced, total_buy_usd = True, Decimal(0)
+    for r in db.execute("SELECT pool,to_mint,from_mint,sender_tag,volume_usd FROM leg WHERE capture_id=?", (capture_id,)):
+        is_buy = r["to_mint"] == mint
+        is_sell = r["from_mint"] == mint
+        p = pools.setdefault(r["pool"], {"legs": 0, "buys": 0, "sells": 0, "usd": Decimal(0), "priced": True})
+        p["legs"] += 1
+        if is_buy:
+            p["buys"] += 1
+            if r["volume_usd"] is None:
+                buy_priced = False
+            else:
+                v = Decimal(r["volume_usd"])
+                total_buy_usd += v
+                buyer_usd[r["sender_tag"]] = buyer_usd.get(r["sender_tag"], Decimal(0)) + v
+        if is_sell:
+            p["sells"] += 1
+            sellers.add(r["sender_tag"])
+        if r["volume_usd"] is None:
+            p["priced"] = False
+        else:
+            p["usd"] += Decimal(r["volume_usd"])
+    top1 = top5 = buy_usd_str = None
+    if buy_priced and total_buy_usd > 0 and buyer_usd:
+        ranked = sorted(buyer_usd.values(), reverse=True)
+        top1 = round(float(ranked[0] / total_buy_usd), 4)
+        top5 = round(float(sum(ranked[:5]) / total_buy_usd), 4) if len(ranked) >= 5 else None
+        buy_usd_str = format(total_buy_usd, "f")
+    pool_list = [
+        {"pool": k, "legs": v["legs"], "buys": v["buys"], "sells": v["sells"],
+         "usd": format(v["usd"], "f") if v["priced"] else None}
+        for k, v in sorted(pools.items(), key=lambda kv: (-kv[1]["buys"], -kv[1]["legs"], kv[0]))[:8]
+    ]
+    return {"sellers": len(sellers), "top1_buyer_share": top1, "top5_buyer_share": top5,
+            "buy_usd": buy_usd_str, "pool_breakdown": pool_list}
 
 
 def run_window(db, cg, tag, event_id, subject, anchor, label, max_pages, on_page=None, fresh=False):
@@ -101,6 +143,28 @@ def buyer_set(db, capture_id, mint, roundtrips="keep", dust=0):
     """Distinct sender tags on incoming legs. dust aggregates known USD buy volume per
     (signature, sender); a missing amount makes that sensitivity unavailable (None)."""
     where = "capture_id=? AND to_mint=?"
+    params = [capture_id, mint]
+    if roundtrips == "drop":
+        where += (" AND sig NOT IN (SELECT sig FROM leg WHERE capture_id=? GROUP BY sig "
+                  "HAVING SUM(to_mint=?)>0 AND SUM(from_mint=?)>0)")
+        params += [capture_id, mint, mint]
+    if not dust:
+        return frozenset(r[0] for r in db.execute(f"SELECT DISTINCT sender_tag FROM leg WHERE {where}", params))
+    out, agg = set(), {}
+    for r in db.execute(f"SELECT sig,sender_tag,volume_usd FROM leg WHERE {where}", params):
+        if r["volume_usd"] is None:
+            return None
+        k = (r["sig"], r["sender_tag"])
+        agg[k] = agg.get(k, Decimal(0)) + Decimal(r["volume_usd"])
+    for (sig, tag), v in agg.items():
+        if v >= dust:
+            out.add(tag)
+    return frozenset(out)
+
+
+def seller_set(db, capture_id, mint, roundtrips="keep", dust=0):
+    """Distinct sender tags on outgoing legs (sells). Mirrors buyer_set for sell-the-news checks."""
+    where = "capture_id=? AND from_mint=?"
     params = [capture_id, mint]
     if roundtrips == "drop":
         where += (" AND sig NOT IN (SELECT sig FROM leg WHERE capture_id=? GROUP BY sig "

@@ -9,6 +9,10 @@ def _count(db, capture_id, mint):
     return db.execute("SELECT COUNT(DISTINCT sender_tag) FROM leg WHERE capture_id=? AND to_mint=?", (capture_id, mint)).fetchone()[0]
 
 
+def _sell_count(db, capture_id, mint):
+    return db.execute("SELECT COUNT(DISTINCT sender_tag) FROM leg WHERE capture_id=? AND from_mint=?", (capture_id, mint)).fetchone()[0]
+
+
 def audit(db, mode, verbose=False):
     problems = []
     pub = latest(db, mode)
@@ -52,6 +56,14 @@ def audit(db, mode, verbose=False):
                 problems.append(f"{e['mint']}: returned {p['returned']} != SQL {back}")
         if got != want:
             problems.append(f"{e['mint']}: published {got} != SQL {want}")
+        if p.get("sellers_before") is not None and p.get("sellers_after") is not None:
+            sa, sb = _sell_count(db, caps["A"], e["mint"]), _sell_count(db, caps["B"], e["mint"])
+            exited = db.execute(
+                "SELECT COUNT(*) FROM (SELECT sender_tag FROM leg WHERE capture_id=? AND to_mint=? "
+                "INTERSECT SELECT sender_tag FROM leg WHERE capture_id=? AND from_mint=?)",
+                (caps["A"], e["mint"], caps["B"], e["mint"])).fetchone()[0]
+            if (p["sellers_before"], p["sellers_after"], p["pre_buyers_exited"]) != (sa, sb, exited):
+                problems.append(f"{e['mint']}: sellers/exits {(p['sellers_before'], p['sellers_after'], p['pre_buyers_exited'])} != SQL {(sa, sb, exited)}")
         if verbose:
             print(f"{e['mint']} A={a} B={b} delta={b - a} F={fresh} R={back} windows={ {k: v['state'] for k, v in e['windows'].items()} }")
     if verbose:

@@ -29,6 +29,15 @@
 
 All findings reproduced and fixed: register rows now use the filtered counting rules; weekly CSV and card use the weekly sample; a purged capture marks its window expired instead of breaking publication, and a shrunken refresh cannot replace a valid study; reseeding is idempotent; evidence is keyed by event so it survives capture refreshes; publications stay readable 7 days (PUBLICATION_TTL_HOURS) while raw inputs expire in 24h (deviation from PLAN.md step 03.7, which tied publication expiry to inputs); tokens with under 24h of pool history are excluded by default (`short=1` includes them); buyer turnover added. Hosted check after deploy: N=44, 34 fell, median -190.5, evidence on 44 of 44, weekly CSV rows = weekly N.
 
+## Uncommitted on 13 Dec, not deployed
+
+Two layers sit in the working tree on top of commit afc67ec. Neither is on the hosted site.
+
+1. Extended analytics (not written in this session; reviewed only by running its tests): pre-listing buyers who sold, buyer concentration, day 7 and day 14 repeat buying, exchange breakdown, beta holder counts (new `holders` job and endpoint), hour-by-hour curve, subgroups, per-token CSV, JSON export, per-token share image, link previews, cite and embed, archive and feed, 5-token guessing scorecard. It adds an opt-in filter `short=1` that admits tokens with under 24 hours of trading before listing; the default sample is unchanged.
+2. Plain-language pass and page reordering: wording only. "activation" is shown as "listing", "distinct buying addresses" as "buying wallets", "median" as "the typical token (the median)". Each page now leads with the result, then evidence, then checks, then downloads. The server headline, subhead, coverage labels and subgroup labels were reworded; no formula, window, filter default or eligibility rule changed.
+
+Checks with both layers: 86 unit tests OK, web build OK, 16 browser tests passed (desktop and mobile) against a freshly seeded fixture, no console errors. Not checked against live data.
+
 ## Resume here
 
 - Backfill of second-day, shifted and peer windows is still running on the VM; the study republishes every 15 minutes.

@@ -48,7 +48,7 @@ def purge(db, t=None):
     with tx(db):
         a = db.execute("DELETE FROM capture WHERE expires<=?", (t,)).rowcount
         b = db.execute(
-            "DELETE FROM capture WHERE state IN ('complete','empty','partial','error') AND resource IN ('trades','pools','ohlcv') AND EXISTS("
+            "DELETE FROM capture WHERE state IN ('complete','empty','partial','error') AND resource IN ('trades','pools','ohlcv','holders') AND EXISTS("
             "SELECT 1 FROM capture n WHERE n.resource=capture.resource AND n.address=capture.address AND n.lo=capture.lo "
             "AND n.hi=capture.hi AND n.variant=capture.variant AND n.state IN ('complete','empty') AND n.started>capture.started) "
             "AND id NOT IN (SELECT capture_id FROM event_window WHERE capture_id IS NOT NULL)", ()).rowcount
