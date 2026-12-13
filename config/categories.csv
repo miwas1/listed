@@ -1,0 +1,26 @@
+kind,key,category,issuer,source_note,reviewer,revision
+label,Stablecoins,stable,,CoinGecko category label,listed-maintainer,1
+label,Tokenized Stock,tokenized_asset,,CoinGecko category label,listed-maintainer,1
+label,Tokenized Gold,tokenized_asset,,CoinGecko category label,listed-maintainer,1
+label,Tokenized Commodities,tokenized_asset,,CoinGecko category label,listed-maintainer,1
+label,Real World Assets (RWA),tokenized_asset,,CoinGecko category label,listed-maintainer,1
+label,xStocks Ecosystem,tokenized_asset,,CoinGecko category label,listed-maintainer,1
+label,Tokenized Treasury Bills (T-Bills),tokenized_asset,,CoinGecko category label,listed-maintainer,1
+label,Tokenized ETFs,tokenized_asset,,CoinGecko category label,listed-maintainer,1
+label,Wrapped-Tokens,wrapped,,CoinGecko category label,listed-maintainer,1
+label,Bridged-Tokens,wrapped,,CoinGecko category label,listed-maintainer,1
+label,Bridged USDC,wrapped,,CoinGecko category label,listed-maintainer,1
+label,Bridged WBTC,wrapped,,CoinGecko category label,listed-maintainer,1
+label,Liquid Staking Tokens,lending_receipt,,CoinGecko category label,listed-maintainer,1
+label,Liquid Restaking Tokens,lending_receipt,,CoinGecko category label,listed-maintainer,1
+label,Yield-Bearing,lending_receipt,,CoinGecko category label,listed-maintainer,1
+label,Meme,community,,CoinGecko category label,listed-maintainer,1
+label,Solana Meme,community,,CoinGecko category label,listed-maintainer,1
+label,Pump.fun Ecosystem,community,,CoinGecko category label,listed-maintainer,1
+label,AI Meme,community,,CoinGecko category label,listed-maintainer,1
+label,Bitcoin Meme,community,,CoinGecko category label,listed-maintainer,1
+label,Cat-Themed,community,,CoinGecko category label,listed-maintainer,1
+label,Dog-Themed,community,,CoinGecko category label,listed-maintainer,1
+label,Christmas Themed,community,,CoinGecko category label,listed-maintainer,1
+label,Stock market-themed,community,,CoinGecko category label (themed meme not a tokenized stock),listed-maintainer,1
+label,Charity,community,,CoinGecko category label,listed-maintainer,1

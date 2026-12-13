@@ -1,0 +1,50 @@
+# Listed: one image, three services, one private local volume. Default mode is the synthetic fixture.
+name: ${COMPOSE_PROJECT_NAME:-listed}
+x-app: &app
+  build: .
+  image: listed:latest
+  restart: unless-stopped
+  volumes:
+    - data:/data
+x-env: &env
+  APP_MODE: ${APP_MODE:-fixture}
+  DATA_DIR: /data
+  PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8000}
+  CG_ACCESS_UNTIL: ${CG_ACCESS_UNTIL:-2026-12-31}
+x-secrets: &secrets
+  COINGECKO_API_KEY: ${COINGECKO_API_KEY:-}
+  SOLANA_RPC_URL: ${SOLANA_RPC_URL:-}
+  SENDER_HMAC_KEY: ${SENDER_HMAC_KEY:-}
+  CG_RPM: ${CG_RPM:-100}
+  CG_DAY_LIMIT: ${CG_DAY_LIMIT:-6000}
+  RPC_RPM: ${RPC_RPM:-30}
+
+services:
+  init:
+    <<: *app
+    restart: "no"
+    environment:
+      <<: [*env, *secrets]
+    command: ["sh", "-c", "python -m app.cli init && if [ \"$$APP_MODE\" = fixture ]; then python -m app.cli seed; fi"]
+  web:
+    <<: *app
+    environment:
+      <<: *env                      # the read-only web path needs no provider keys
+      SENDER_HMAC_KEY: ${SENDER_HMAC_KEY:-}
+    ports:
+      - "${HOST_PORT:-8000}:8000"
+    depends_on:
+      init:
+        condition: service_completed_successfully
+  worker:
+    <<: *app
+    environment:
+      <<: [*env, *secrets]
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    deploy:
+      replicas: ${WORKER_REPLICAS:-1}
+volumes:
+  data:
