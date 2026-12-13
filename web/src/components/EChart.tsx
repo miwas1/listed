@@ -3,6 +3,7 @@ import * as echarts from 'echarts/core'
 import { BarChart, CustomChart, LineChart, ScatterChart } from 'echarts/charts'
 import { GridComponent, MarkAreaComponent, MarkLineComponent, TooltipComponent } from 'echarts/components'
 import { SVGRenderer } from 'echarts/renderers'
+import { useResolvedTheme, type ResolvedTheme } from './Theme'
 
 echarts.use([BarChart, LineChart, ScatterChart, CustomChart, GridComponent, TooltipComponent, MarkLineComponent, MarkAreaComponent, SVGRenderer])
 
@@ -26,5 +27,67 @@ export default function EChart({ option, height, label, onPick }: Props) {
   return <div ref={el} role="img" aria-label={label} style={{ height, width: '100%' }} />
 }
 
-export const C = { ink: '#14284b', green: '#1f7a4d', violet: '#7d6b9e', muted: '#5d6470', rule: '#d9d1c1', paper: '#f6f1e7', amber: '#a15c00' }
+export type ChartPalette = {
+  ink: string
+  green: string
+  violet: string
+  accent: string
+  amber: string
+  muted: string
+  rule: string
+  neutral: string
+  surface: string
+  tooltipBg: string
+  tooltipBorder: string
+  tooltipText: string
+  markArea: string
+  badgeBg: string
+  badgeText: string
+}
+
+const PALETTES: Record<ResolvedTheme, ChartPalette> = {
+  light: {
+    ink: '#0b1222',
+    green: '#059669',
+    violet: '#7c3aed',
+    accent: '#2563eb',
+    amber: '#d97706',
+    muted: '#4b5563',
+    rule: '#e2e8f0',
+    neutral: '#94a3b8',
+    surface: '#ffffff',
+    tooltipBg: 'rgba(15, 23, 42, 0.96)',
+    tooltipBorder: '#334155',
+    tooltipText: '#f8fafc',
+    markArea: 'rgba(148, 163, 184, 0.13)',
+    badgeBg: '#0f172a',
+    badgeText: '#ffffff',
+  },
+  dark: {
+    ink: '#f8fafc',
+    green: '#34d399',
+    violet: '#a78bfa',
+    accent: '#60a5fa',
+    amber: '#fbbf24',
+    muted: '#94a3b8',
+    rule: '#24324c',
+    neutral: '#64748b',
+    surface: '#0f1624',
+    tooltipBg: 'rgba(15, 22, 36, 0.98)',
+    tooltipBorder: '#334155',
+    tooltipText: '#f8fafc',
+    markArea: 'rgba(148, 163, 184, 0.10)',
+    badgeBg: '#f8fafc',
+    badgeText: '#090e1a',
+  },
+}
+
+export function useChartPalette() {
+  const theme = useResolvedTheme()
+  const palette = PALETTES[theme]
+  const baseText = { fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif', color: palette.muted, fontSize: 12 }
+  return { C: palette, baseText, theme }
+}
+
+export const C = PALETTES.light
 export const baseText = { fontFamily: 'Inter, system-ui, sans-serif', color: C.muted, fontSize: 12 }

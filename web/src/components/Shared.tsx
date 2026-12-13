@@ -41,7 +41,12 @@ export function Problem({ error, retry }: { error: ApiError; retry?: () => void 
   )
 }
 
-export const Loading = ({ what = 'the study' }: { what?: string }) => <p className="muted" role="status">Loading {what}…</p>
+export const Loading = ({ what = 'the study' }: { what?: string }) => (
+  <div className="loading-box" role="status">
+    <span className="spinner" aria-hidden="true" />
+    <span>Loading {what}…</span>
+  </div>
+)
 
 export function Credit({ env, extra }: { env?: Envelope | null; extra?: ReactNode }) {
   return (
@@ -59,9 +64,9 @@ export function Credit({ env, extra }: { env?: Envelope | null; extra?: ReactNod
 export function Mint({ mint }: { mint: string }) {
   const [done, setDone] = useState(false)
   return (
-    <span>
-      <span className="mint">{mint}</span>{' '}
-      <button className="link small" onClick={() => navigator.clipboard?.writeText(mint).then(() => { setDone(true); setTimeout(() => setDone(false), 1200) })}>
+    <span className="mint-chip">
+      <span className="mint">{mint}</span>
+      <button type="button" className="link small" onClick={() => navigator.clipboard?.writeText(mint).then(() => { setDone(true); setTimeout(() => setDone(false), 1400) })}>
         {done ? 'Copied' : 'Copy mint'}
       </button>
     </span>
