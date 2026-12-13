@@ -1,0 +1,60 @@
+Ran list project files
+Analyzed README.md:L1-133
+Analyzed SUBMISSION.md:L1-42
+Analyzed categories.csv:L1-26
+Analyzed App.tsx:L1-57
+Analyzed STATUS.md:L1-33
+
+**Listed** is a crypto research web app built for the **Long Tail hackathon** (Analytics, Data & Media track).
+
+### The Core Question
+In crypto, people often assume that getting listed on CoinGecko triggers a big wave of new buyers. **Listed** puts that assumption to the test for Solana tokens by asking two straightforward questions:
+1. **Did the buying rush happen *after* the listing, or had it already happened *before*?**
+2. **Do the wallets that buy on listing day actually come back to buy again the next day?**
+
+### How It Works
+Instead of guessing or relying on hype, the app runs a repeatable, transparent study:
+* **Collects recent listings:** It grabs the 200 most recently added coins from CoinGecko, filters down to Solana tokens (matching them strictly by their blockchain address, never by name or ticker), and pulls every swap/trade around each listing.
+* **Measures before vs. after:** Using the exact second CoinGecko activated the listing, it counts how many distinct wallet addresses bought the token in the **24 hours before** versus the **24 hours after**, plus how many new buyers returned the following day.
+* **Sanity-checks the results:** It compares listing day against the same tokens **72 hours earlier** (as a baseline) and against similar Solana tokens that weren't listed until later. It also spot-checks sample transactions directly on the Solana blockchain to confirm they really happened.
+
+### What You Can Do on the Site
+* **Read the headline study:** See a plain, dated summary of what actually happened across all qualifying tokens (if there's no consistent surge, it reports that honestly).
+* **Audit any number:** Click into any individual token—and click any metric—to see the exact formula, time window, data source, and links to sample transactions on Solana Explorer.
+* **Challenge the results:** Toggle filters (for example, drop the 5 biggest tokens, filter out tiny "dust" trades, exclude memecoins or stablecoins using [categories.csv](file:///home/devnexx/hackathons/listed/config/categories.csv), or change date ranges) and watch the study recalculate immediately. Every filtered view has a shareable URL, CSV export, and shareable summary card.
+* **Play "Guess the listing":** Look at an anonymized token's trading chart and try to guess which hour it got listed on CoinGecko—before revealing the answer.
+
+### Under the Hood & Principles
+* **Tech stack:** A Python (FastAPI) backend and background worker ([app/](file:///home/devnexx/hackathons/listed/app/main.py) & [engine/](file:///home/devnexx/hackathons/listed/engine/listed.py)), a local SQLite database ([schema.sql](file:///home/devnexx/hackathons/listed/db/schema.sql)), and a React + ECharts frontend ([web/src/App.tsx](file:///home/devnexx/hackathons/listed/web/src/App.tsx)). There are no LLMs, no trading bots, and no wallet logins.
+* **Two modes:** It runs out-of-the-box on clearly labeled fake ("synthetic") test data so anyone can try it without API keys, or in **live mode** using the CoinGecko Pro API and Solana mainnet.
+* **Built-in skepticism:** It explicitly tracks and explains every token excluded from the study, hashes wallet addresses on the server for privacy, and reminds readers that wallet addresses aren't people and activity around a listing isn't proof the listing caused it.
+
+For full details and setup instructions, see [README.md](file:///home/devnexx/hackathons/listed/README.md) and the project progress log in [STATUS.md](file:///home/devnexx/hackathons/listed/STATUS.md).
+
+Analyzed 00.md:L1-20
+Analyzed Study.tsx:L1-120
+
+Think of **Listed** as a **fact-checking and market-research tool**, not a trading bot. In crypto, a huge amount of money, marketing effort, and media hype is built around the belief that *"getting listed on CoinGecko brings a fresh wave of buyers."* Listed lets people test that belief against real Solana blockchain data in seconds.
+
+Here is how different people actually get value out of it:
+
+### 1. Crypto Journalists, Analysts & Newsletter Writers
+* **Turn hype into a citable story:** Instead of spending days pulling CoinGecko data, matching Solana token addresses, cleaning DEX trades, and computing stats, a writer can open the latest dated study and immediately report a verifiable finding (e.g., *"Buying addresses dropped for X out of N newly listed Solana tokens"*).
+* **Bulletproof citations:** Every filtered view creates a permanent URL, a downloadable CSV, and a matching share card image ([Study.tsx](file:///home/devnexx/hackathons/listed/web/src/pages/Study.tsx)). Any reader—or editor—can click a number, inspect the exact math, and click through to Solana Explorer to verify sample transactions.
+* **Repeatable weekly coverage:** Because the study refreshes and has a *"Latest complete week"* view, media outlets can reuse it every week as a recurring market pulse.
+
+### 2. Token Founders & Growth/Marketing Teams
+* **Reality-check launch strategy:** Teams often treat a CoinGecko listing as a major user-acquisition milestone. By filtering down to their own token class (e.g., **Protocol** vs. **Community/Meme** tokens) and checking the **repeat-buying rate**, founders can see whether a listing actually brings sticky new buyers—or if they need to build organic demand beforehand.
+* **Post-launch benchmarking:** After their own token gets listed, a team can open its drilldown page and see how its before/after buyer activity and next-day retention stacked up against similar peers and its own baseline 72 hours earlier.
+
+### 3. Everyday Crypto Participants & Traders (Avoiding FOMO)
+* **Anti-FOMO reality check:** Many retail traders chase *"Just listed on CoinGecko!"* alerts assuming they are early. Looking at the headline numbers—or spending 30 seconds on **Guess the listing**—quickly builds intuition for whether the real buying rush usually happens *before* the listing even goes live.
+* **Filtering out noise and wash activity:** Using the built-in switches—like **Drop round-trip transactions** (transactions that both buy and sell), **Ignore buys under \$10**, or **Remove the five biggest tokens**—people can check whether an apparent "surge" in buyers is real interest or just bots, dust trades, or a couple of outlier tokens skewing the whole chart.
+
+### 4. Researchers & Data Skeptics
+* **Stress-testing claims without writing code:** Most crypto dashboards show one cherry-picked chart with hidden rules. Listed shows every excluded token with its reason, displays statistical uncertainty (confidence intervals and "leave-one-out" checks to see if a single token flips the conclusion), and lets you challenge the rules live in the browser.
+
+---
+
+### What It's *Not* For
+By design (see [steps/00.md](file:///home/devnexx/hackathons/listed/steps/00.md)), it does **not** give buy/sell signals, predict prices, or connect to your wallet. Its real-world value is **replacing cherry-picked X/Twitter screenshots and gut feelings with fast, auditable evidence**—whether you're writing about the market, launching a token, or deciding if a "new listing" alert is actually worth chasing.

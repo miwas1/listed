@@ -74,7 +74,7 @@ def advance(db, e, all_events, t):
         state, _, _ = _win(db, eid, pm, T, "A")
         if state is None:
             added += bool(jobs.enqueue(db, "window", {"event": eid, "subject": pm, "anchor": T, "label": "A", "peer": True},
-                                       due=t + 3600, bucket="peer"))
+                                       due=t + 120, bucket="peer"))
             waiting += 1
             continue
         v, _ = pre_vector(db, eid, pm, p["category"], p["issuer"], T, born)
@@ -110,7 +110,7 @@ def _outcomes(db, e, t):
         sa, a, _ = _win(db, e["id"], c["peer_mint"], e["t0"], "A")
         if sb is None:
             added += bool(jobs.enqueue(db, "window", {"event": e["id"], "subject": c["peer_mint"], "anchor": e["t0"], "label": "B", "peer": True},
-                                       due=t + 3600, bucket="peer"))
+                                       due=t + 120, bucket="peer"))
         elif sb == "complete" and sa == "complete":
             pre["outcome_delta"] = b["buyers"] - a["buyers"]
             with tx(db):
