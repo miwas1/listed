@@ -74,7 +74,7 @@ Manual equivalents: `python -m app.cli collect --once --drain`, `python -m app.c
 ## Tests
 
 ```bash
-python -m unittest discover -v                 # 70 unit, API-contract and acceptance tests, offline
+python -m unittest discover -v                 # 80 unit, API-contract, acceptance and review-regression tests, offline
 python -m engine.probe --live                  # optional bounded live smoke check (up to 26 requests)
 cd web && npx playwright install chromium && npx playwright test   # desktop 1440 px and mobile 390 px, needs the fixture server on :8001
 ```
@@ -106,6 +106,9 @@ From those legs Listed computes, per token, `Δ = |B| − |A|` (distinct buying 
 - Windows are half-open UTC intervals on the exact activation second. A window counts only if read to the provider's final cursor.
 - Every token gets one vote. Below 5 tokens only cases are shown; 5–19 is a labelled pilot; the interval needs 20 tokens and 10 clusters.
 - Every exclusion has a reason and a count, and the funnel reconciles at every level.
+- A token whose oldest visible pool is under 24 hours old at listing has no full "day before" and is excluded by default (one click includes it).
+- Buyer turnover is reported beside the headline: the share of day-after buying addresses that did not buy the day before.
+- A published study holds derived counts only and stays readable for 7 days so shared links survive; the raw trades behind it still expire within 24 hours.
 - Sender addresses are stored only as keyed HMAC tags in a private cache that expires within 24 hours; they never leave the server.
 - The in-app [Method page](https://136-111-144-40.sslip.io/method) has the full definitions and limitations.
 

@@ -25,6 +25,10 @@
 - Peer candidates come from later activations in the same feed; megafilter-based discovery and holder series are not built.
 - SOLANA_RPC_URL was not supplied, so the public mainnet endpoint is used at 30 requests/minute.
 
+## External review of 13 Dec (tests/test_review.py)
+
+All findings reproduced and fixed: register rows now use the filtered counting rules; weekly CSV and card use the weekly sample; a purged capture marks its window expired instead of breaking publication, and a shrunken refresh cannot replace a valid study; reseeding is idempotent; evidence is keyed by event so it survives capture refreshes; publications stay readable 7 days (PUBLICATION_TTL_HOURS) while raw inputs expire in 24h (deviation from PLAN.md step 03.7, which tied publication expiry to inputs); tokens with under 24h of pool history are excluded by default (`short=1` includes them); buyer turnover added. Hosted check after deploy: N=44, 34 fell, median -190.5, evidence on 44 of 44, weekly CSV rows = weekly N.
+
 ## Resume here
 
 - Backfill of second-day, shifted and peer windows is still running on the VM; the study republishes every 15 minutes.
