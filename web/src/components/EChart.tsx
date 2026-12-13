@@ -13,7 +13,7 @@ export default function EChart({ option, height, label, onPick }: Props) {
   const el = useRef<HTMLDivElement>(null)
   const chart = useRef<echarts.ECharts | null>(null)
   const pick = useRef(onPick)
-  pick.current = onPick
+  useEffect(() => { pick.current = onPick }, [onPick])
   useEffect(() => {
     if (!el.current) return
     const c = echarts.init(el.current, undefined, { renderer: 'svg' })

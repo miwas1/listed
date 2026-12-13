@@ -305,22 +305,27 @@ header.site {
   border-bottom: 1px solid var(--rule);
 }
 
-header.site .wrap {
-  display: flex;
+header.site .header-grid {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "brand nav actions";
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 10px 24px;
   min-height: 64px;
-  flex-wrap: wrap;
   padding-block: 8px;
 }
 
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  flex-wrap: wrap;
-  min-width: 0;
+header.site .brand {
+  grid-area: brand;
+}
+
+header.site nav.primary-nav {
+  grid-area: nav;
+}
+
+header.site .header-actions {
+  grid-area: actions;
+  justify-self: end;
 }
 
 .brand {
@@ -913,6 +918,12 @@ button:disabled {
   word-break: break-all;
 }
 
+.mono-cell {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
 .mint-chip {
   display: inline-flex;
   align-items: center;
@@ -1315,7 +1326,7 @@ th.num {
   border-radius: 7px;
 }
 
-.funnel li > span,
+.funnel li > span:not(.funnel-bar),
 .funnel li > strong {
   position: relative;
   z-index: 1;
@@ -1678,11 +1689,25 @@ footer.site {
   .wrap {
     padding-inline: 14px;
   }
-  header.site .wrap {
-    gap: 10px;
+  header.site .header-grid {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "brand actions"
+      "nav nav";
+    gap: 8px 12px;
+    padding-block: 10px;
   }
-  .header-left {
-    gap: 12px;
+  nav.primary-nav {
+    width: 100%;
+    gap: 4px;
+  }
+  nav.primary-nav a {
+    font-size: 13.5px;
+    padding: 6px 10px;
+  }
+  .kicker-pill {
+    border-radius: 10px;
+    font-size: 11px;
   }
   .theme-toggle-label {
     display: none;

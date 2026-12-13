@@ -26,46 +26,46 @@ export default function App() {
         </div>
       )}
       <header className="site">
-        <div className="wrap">
-          <div className="header-left">
-            <NavLink to="/" className="brand">
-              <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-                <defs>
-                  <linearGradient id="lm-bg" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#0f172a" />
-                    <stop offset="100%" stopColor="#1e1b4b" />
-                  </linearGradient>
-                  <linearGradient id="lm-em" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#34d399" />
-                    <stop offset="100%" stopColor="#059669" />
-                  </linearGradient>
-                  <linearGradient id="lm-vi" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#a78bfa" />
-                    <stop offset="100%" stopColor="#7c3aed" />
-                  </linearGradient>
-                </defs>
-                <rect width="32" height="32" rx="8" fill="url(#lm-bg)" />
-                <rect x="6" y="12" width="4" height="13" rx="1.5" fill="url(#lm-vi)" />
-                <rect x="11.5" y="16" width="3.5" height="9" rx="1.5" fill="url(#lm-vi)" opacity="0.75" />
-                <rect x="16.5" y="6" width="1.5" height="20" rx="0.75" fill="#f8fafc" opacity="0.9" />
-                <rect x="19.5" y="13" width="3.5" height="12" rx="1.5" fill="url(#lm-em)" />
-                <rect x="24.5" y="9" width="3.5" height="16" rx="1.5" fill="url(#lm-em)" />
-              </svg>
-              <span>Listed</span>
-              {health.data && (
-                <span className={`mode-pill ${isFixture ? 'fixture' : ''}`}>
-                  <span className="mode-dot" aria-hidden="true" />
-                  {isFixture ? 'Fixture' : 'Live'}
-                </span>
-              )}
-            </NavLink>
-            <nav className="primary-nav" aria-label="Main">
-              <NavLink to="/" end>The study</NavLink>
-              <NavLink to="/guess">Guess the listing</NavLink>
-              <NavLink to="/method">Method</NavLink>
-            </nav>
+        <div className="wrap header-grid">
+          <NavLink to="/" className="brand">
+            <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+              <defs>
+                <linearGradient id="lm-bg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#0f172a" />
+                  <stop offset="100%" stopColor="#1e1b4b" />
+                </linearGradient>
+                <linearGradient id="lm-em" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#34d399" />
+                  <stop offset="100%" stopColor="#059669" />
+                </linearGradient>
+                <linearGradient id="lm-vi" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#a78bfa" />
+                  <stop offset="100%" stopColor="#7c3aed" />
+                </linearGradient>
+              </defs>
+              <rect width="32" height="32" rx="8" fill="url(#lm-bg)" />
+              <rect x="6" y="12" width="4" height="13" rx="1.5" fill="url(#lm-vi)" />
+              <rect x="11.5" y="16" width="3.5" height="9" rx="1.5" fill="url(#lm-vi)" opacity="0.75" />
+              <rect x="16.5" y="6" width="1.5" height="20" rx="0.75" fill="#f8fafc" opacity="0.9" />
+              <rect x="19.5" y="13" width="3.5" height="12" rx="1.5" fill="url(#lm-em)" />
+              <rect x="24.5" y="9" width="3.5" height="16" rx="1.5" fill="url(#lm-em)" />
+            </svg>
+            <span>Listed</span>
+            {health.data && (
+              <span className={`mode-pill ${isFixture ? 'fixture' : ''}`}>
+                <span className="mode-dot" aria-hidden="true" />
+                {isFixture ? 'Fixture' : 'Live'}
+              </span>
+            )}
+          </NavLink>
+          <nav className="primary-nav" aria-label="Main">
+            <NavLink to="/" end>The study</NavLink>
+            <NavLink to="/guess">Guess the listing</NavLink>
+            <NavLink to="/method">Method</NavLink>
+          </nav>
+          <div className="header-actions">
+            <ThemeToggle />
           </div>
-          <ThemeToggle />
         </div>
       </header>
       <main id="main">
