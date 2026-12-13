@@ -38,6 +38,10 @@ Two layers sit in the working tree on top of commit afc67ec. Neither is on the h
 
 Checks with both layers: 86 unit tests OK, web build OK, 16 browser tests passed (desktop and mobile) against a freshly seeded fixture, no console errors. Not checked against live data.
 
+## Token lookup (13 Dec, uncommitted)
+
+`GET /api/v1/studies/{id}/search?q=` plus a header search box, a `/search?q=` page and a block on the home page. Finds any listing by name, ticker or case-sensitive token address, including tokens left out of the study (with the reason). Each result states whether the token's busiest buying hour came before or after the listing, using `study.peak_hour`, the same rule the study's hour-by-hour count uses. Standard counting rules only; no new data is collected. Checks: tests/test_search.py (8 tests), 94 unit tests OK, 20 browser tests passed on the fixture. Not deployed.
+
 ## Resume here
 
 - Backfill of second-day, shifted and peer windows is still running on the VM; the study republishes every 15 minutes.

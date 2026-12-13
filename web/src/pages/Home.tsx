@@ -4,6 +4,7 @@ import type { Envelope, StudyView } from '../api/client'
 import { day, int, pct, shortMint, signed, signedPct, stamp, usd } from '../api/format'
 import { DotPlot, EventChart, EventCurveChart, METRICS, metricRows, type Metric } from '../components/Charts'
 import { CiteDialog } from '../components/CiteDialog'
+import { TokenSearch } from '../components/TokenSearch'
 import { Credit, Delta, Loading, Problem, ScrollTable, useApi } from '../components/Shared'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -144,6 +145,18 @@ function HomeBody({ data }: { data: StudyView }) {
             <strong>{pct(s.turnover.median_new_share)}</strong>
             <span>Typical share of listing-day buyers who hadn’t bought the day before, across {int(s.turnover.tokens)} tokens</span>
           </div>
+        </section>
+      )}
+
+      {/* Look up your own token */}
+      {s.n > 0 && (
+        <section className="card" aria-labelledby="lookup">
+          <p className="step">Check your own token</p>
+          <h2 id="lookup" style={{ marginTop: 0 }}>Did the rush come before its listing?</h2>
+          <p className="meta" style={{ marginTop: 0 }}>
+            Look up any of the {int(s.funnel[0].count)} coins CoinGecko listed most recently by name, ticker or Solana address. You get the same answer for that one token.
+          </p>
+          <TokenSearch studyId={data.publication_id} variant="page" />
         </section>
       )}
 

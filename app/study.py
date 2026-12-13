@@ -422,6 +422,22 @@ def tier(n):
     return "funnel" if n == 0 else "cases" if n < 5 else "pilot" if n < 20 else "distribution"
 
 
+def peak_hour(e):
+    """Busiest buying hour within 24h either side of the listing, as hours from the listing (-24..+23).
+
+    Negative means before the listing. None unless every hour of the day before and the day after is
+    complete and at least one wallet bought. Ties go to the earliest hour. Used by the study curve and by
+    the per-token lookup, so both always agree.
+    """
+    ser = (e.get("series") or {}).get("buyers")
+    if not ser or len(ser) != 96:
+        return None
+    win_ab = ser[24:72]
+    if any(x is None for x in win_ab) or max(win_ab) <= 0:
+        return None
+    return win_ab.index(max(win_ab)) - 24
+
+
 def headline(s):
     n, t = s["n"], s["tier"]
     if t == "funnel":
@@ -543,11 +559,9 @@ def aggregate(frame, raw_filters=None):
             s_a = sum(win_a)
             if s_a > 0:
                 base_means[e["id"]] = s_a / 24.0
-        win_ab = ser[24:72]
-        if all(x is not None for x in win_ab) and max(win_ab) > 0:
-            mx = max(win_ab)
-            peak_idx = win_ab.index(mx)       # 0..47 -> relative hour -24..+23
-            peak_hours.append(peak_idx - 24)
+        ph = peak_hour(e)
+        if ph is not None:
+            peak_hours.append(ph)
     curve_hours = []
     for i in range(96):
         raw = [e["series"]["buyers"][i] for e in inc if (e.get("series") or {}).get("buyers") and len(e["series"]["buyers"]) == 96 and e["series"]["buyers"][i] is not None]

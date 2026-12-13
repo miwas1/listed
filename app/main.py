@@ -14,7 +14,7 @@ from .db import connect, init
 UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 FILTER_KEYS = tuple(study.DEFAULT_FILTERS)
 DIST = ROOT / "web" / "dist"
-HTML_ROUTES = re.compile(r"^/($|study/[^/]+(/event/[^/]+)?$|embed/study/[^/]+(/event/[^/]+)?$|guess(/[^/]+)?$|history$|method$)")
+HTML_ROUTES = re.compile(r"^/($|study/[^/]+(/event/[^/]+)?$|embed/study/[^/]+(/event/[^/]+)?$|guess(/[^/]+)?$|history$|method$|search$)")
 TITLE_RE = re.compile(r"<title>.*?</title>", re.DOTALL)
 DESC_RE = re.compile(r'<meta\s+name="description"\s+content="[^"]*"\s*/?>')
 
@@ -113,6 +113,11 @@ def get_events(study_id: str, request: Request, q: str = "", cursor: str | None 
     if tab not in ("all", "eligible", "excluded"):
         raise ValueError("tab")
     return service.events_view(pid_of(study_id), filters_of(request), q[:80], cursor, limit, tab)
+
+
+@app.get("/api/v1/studies/{study_id}/search")
+def get_search(study_id: str, q: str = "", limit: int = 8):
+    return service.search_view(pid_of(study_id), q[:80], limit)
 
 
 @app.get("/api/v1/studies/{study_id}/events/{event_id}")

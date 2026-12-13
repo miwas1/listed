@@ -175,6 +175,63 @@ def events_view(pid, raw_filters=None, q="", cursor=None, limit=50, tab="all", t
                 events=[public_event_row(e, reasons.get(e["id"]), study.vkey(f["roundtrips"], f["dust"])) for e in page])
 
 
+def _match(e, ql, low):
+    """How a listing matches a lookup, best first; None when it does not. Token addresses are case-sensitive."""
+    sym, name, cid, mint = e["symbol"].lower(), e["name"].lower(), e["coin_id"].lower(), e["mint"] or ""
+    if mint and ql == mint:
+        return 0, "address"
+    if low == sym:
+        return 1, "ticker"
+    if sym.startswith(low):
+        return 2, "ticker"
+    if name.startswith(low) or any(w.startswith(low) for w in name.replace("-", " ").split()):
+        return 3, "name"
+    if mint and len(ql) >= 4 and mint.startswith(ql):
+        return 4, "address"
+    if low in name or low in sym:
+        return 5, "name"
+    if low in cid:
+        return 6, "coin_id"
+    if mint and len(ql) >= 6 and ql in mint:
+        return 7, "address"
+    return None
+
+
+def search_view(pid, q="", limit=8, t=None):
+    """Look up any listing in a study. Each result carries the study's answer for that one token:
+    how its buying wallets changed and whether its busiest hour came before or after the listing.
+    Always uses the standard rules, so a token's answer here matches its own page."""
+    got, f, _ = summary(pid, None, t)
+    _, reasons, _ = study.select(got["frame"], f)
+    events = got["frame"]["events"]
+    ql = (q or "").strip()
+    low = ql.lower()
+    out = dict(envelope(got), query=ql, searched=len(events), total=0, measured=0, rush_before=0, hint=None, results=[])
+    if len(ql) < 2:
+        out["hint"] = "type_more"
+        return out
+    hits = []
+    for e in events:
+        m = _match(e, ql, low)
+        if m:
+            hits.append((m[0], e["id"] in reasons, -e["t0"], e["id"], m[1], e))
+    hits.sort(key=lambda h: h[:4])
+    rows = []
+    for _, _, _, _, kind, e in hits:
+        v = (e.get("variants") or {}).get("keep|0")
+        ph = study.peak_hour(e) if v else None
+        rows.append({
+            "event_id": e["id"], "coin_id": e["coin_id"], "symbol": e["symbol"], "name": e["name"], "mint": e["mint"],
+            "t0": e["t0"], "category": e["category"], "included": e["id"] not in reasons, "reason": reasons.get(e["id"]),
+            "before": v["before"] if v else None, "after": v["after"] if v else None, "delta": v["delta"] if v else None,
+            "new_share": (v["appeared"] / v["after"]) if v and v["after"] else None,
+            "peak_hour": ph, "timing": None if ph is None else "before" if ph < 0 else "after", "match": kind})
+    out.update(total=len(rows), measured=sum(r["timing"] is not None for r in rows),
+               rush_before=sum(r["timing"] == "before" for r in rows),
+               hint=None if rows else "no_match", results=rows[:max(1, min(int(limit), 50))])
+    return out
+
+
 EVENT_KEYS = ("id", "coin_id", "symbol", "name", "mint", "category", "issuer", "t0", "status", "platforms", "labels",
               "category_source", "windows", "pending", "variants", "shifted", "volume", "price", "series", "candles",
               "peers", "peer_reason", "adjusted", "evidence", "pool_age_hours", "earliest_pool", "pools", "first_seen", "last_seen",
@@ -388,7 +445,7 @@ def og_meta(path, query_params, origin, t=None):
                 "url": f"{origin}/study/{pid}/event/{eid}",
             }
         m_st = _STUDY_RE.match(path)
-        pid = m_st.group(1) if m_st else (latest_id(t) if path in ("/", "/guess", "/history") else None)
+        pid = m_st.group(1) if m_st else (latest_id(t) if path in ("/", "/guess", "/history", "/search") else None)
         if pid:
             raw_f = {k: query_params[k] for k in study.DEFAULT_FILTERS if k in query_params}
             if query_params.get("week") == "1":
@@ -403,6 +460,13 @@ def og_meta(path, query_params, origin, t=None):
                     "description": "A real Solana token with its name hidden: pick the hour CoinGecko listed it, then see if you beat always picking the tallest bar.",
                     "image": f"{origin}/api/v1/studies/{pid}/card.png",
                     "url": f"{origin}/guess",
+                }
+            if path == "/search":
+                return {
+                    "title": "Look up a token · Listed",
+                    "description": "Did the buying rush come before the CoinGecko listing? Look up any recently listed Solana token by name, ticker or address.",
+                    "url": f"{origin}/search",
+                    "image": f"{origin}/api/v1/studies/{pid}/card.png" if pid else None,
                 }
             if path == "/history":
                 return {

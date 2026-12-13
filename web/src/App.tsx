@@ -6,9 +6,11 @@ import EventPage from './pages/Event'
 import Guess from './pages/Guess'
 import History from './pages/History'
 import Method from './pages/Method'
+import Search from './pages/Search'
 import { EmbedEvent, EmbedStudy } from './pages/Embed'
 import { useApi } from './components/Shared'
 import { ThemeToggle } from './components/Theme'
+import { TokenSearch } from './components/TokenSearch'
 
 export default function App() {
   const health = useApi<{ mode: string; version: string }>('/health')
@@ -77,6 +79,7 @@ export default function App() {
             <NavLink to="/history">Archive</NavLink>
             <NavLink to="/method">Methodology</NavLink>
           </nav>
+          <TokenSearch />
           <div className="header-actions">
             <ThemeToggle />
           </div>
@@ -92,6 +95,7 @@ export default function App() {
             <Route path="/guess/:id" element={<Guess />} />
             <Route path="/history" element={<History />} />
             <Route path="/method" element={<Method />} />
+            <Route path="/search" element={<Search />} />
             <Route path="*" element={<div className="notice"><strong>Page not found.</strong> <NavLink to="/">Back to the study</NavLink></div>} />
           </Routes>
         </div>
