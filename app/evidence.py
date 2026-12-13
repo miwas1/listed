@@ -75,7 +75,8 @@ def verify_event(db, rpc, tag, event_id, mint, t0, t=None):
         if old and old["status"] == "checked" and t - old["verified_at"] < PROOF_TTL:
             # re-point a still-valid cached lookup at the current capture
             with tx(db):
-                db.execute("UPDATE proof SET detail=json_set(detail,'$.capture',?) WHERE sig=?", (cap, r["sig"]))
+                db.execute("UPDATE proof SET detail=json_set(detail,'$.capture',?,'$.event',?,'$.window',?) WHERE sig=?",
+                           (cap, event_id, label, r["sig"]))
             continue
         try:
             try:
@@ -90,7 +91,7 @@ def verify_event(db, rpc, tag, event_id, mint, t0, t=None):
                 status, slot, checks = "unverified", None, {"reason": e.reason}
             else:
                 raise
-        detail = {"capture": cap, "role": role, "window": label, "sec": r["sec"], "pool": r["pool"], "checks": checks}
+        detail = {"capture": cap, "event": event_id, "role": role, "window": label, "sec": r["sec"], "pool": r["pool"], "checks": checks}
         with tx(db):
             db.execute("INSERT INTO proof(sig,slot,tx_index,verified_at,status,detail) VALUES(?,?,NULL,?,?,?) "
                        "ON CONFLICT(sig) DO UPDATE SET slot=excluded.slot,verified_at=excluded.verified_at,"
@@ -110,6 +111,6 @@ def plan(db, t):
     n = 0
     for e in db.execute("SELECT a.id,a.mint,a.t0 FROM activation a WHERE a.status='ok' AND EXISTS("
                         "SELECT 1 FROM event_window w WHERE w.event_id=a.id AND w.subject=a.mint AND w.label='B' AND w.state='complete')").fetchall():
-        if jobs.enqueue(db, "evidence", {"event": e["id"], "mint": e["mint"], "t0": e["t0"]}, due=t + 30, bucket=str(t // 3600)):
+        if jobs.enqueue(db, "evidence", {"event": e["id"], "mint": e["mint"], "t0": e["t0"]}, due=t + 30, bucket=str(t // 900)):
             n += 1
     return n

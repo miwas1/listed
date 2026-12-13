@@ -2,7 +2,7 @@
 import json
 import uuid
 from . import evidence, jobs, peers, study
-from .config import VERSION
+from .config import VERSION, settings
 from .db import dumps, now, tx
 from .worker import job
 
@@ -23,13 +23,17 @@ def publish(db, mode, t=None, force=False):
         return None, "no_inventory"
     digest = study.frame_digest(frame)
     cur = latest(db, mode, t)
-    if cur and not force and json.loads(cur["filters"]).get("digest") == digest and cur["expires"] - t > 6 * 3600:
+    if cur and not force and json.loads(cur["filters"]).get("digest") == digest and cur["expires"] - t > 24 * 3600:
         return None, "unchanged"
     summary = study.aggregate(frame)                      # validation: funnel must reconcile
     study.weekly(frame)
+    if cur and not force and summary["n"] < 0.8 * json.loads(cur["filters"]).get("n", 0):
+        return None, "degraded_inputs"                    # a lagging refresh never replaces a usable result
+    # A publication holds derived counts only (no trades, no addresses). It stays readable for a fixed
+    # period so shared links survive; the raw inputs behind it still expire within 24 hours.
+    frame["inputs_expire"] = frame["expires"]
+    frame["expires"] = t + settings().publication_ttl_hours * 3600
     body = dumps(frame)                                   # raises on nonfinite numbers
-    if frame["expires"] <= t:
-        return None, "inputs_expired"
     pid = str(uuid.uuid4())
     with tx(db):
         db.execute("INSERT INTO publication(id,mode,as_of,expires,version,filters,body,created) VALUES(?,?,?,?,?,?,?,?)",

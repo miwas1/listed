@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     sender_hmac_key: str = ""
     page_cap: int = 160
     peer_page_cap: int = 40
+    publication_ttl_hours: int = 168
 
     @property
     def data_path(self) -> Path:

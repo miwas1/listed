@@ -95,6 +95,8 @@ export default function EventPage() {
         })}
       </div>
 
+      {v && <p className="meta">Who bought: <strong>{int(v.before - (v.after - v.appeared))}</strong> addresses bought the day before only, <strong>{int(v.after - v.appeared)}</strong> on both days, and <strong>{int(v.appeared)}</strong> the day after only{v.after > 0 ? <> ({pct(v.appeared / v.after)} of day-after buying addresses were new)</> : null}.</p>}
+
       <h2>Results for this token</h2>
       <p className="small muted" style={{ marginTop: 0 }}>Select any card below to inspect its exact formula, operands, source endpoint, and UTC range.</p>
       <div className="row">
@@ -184,7 +186,7 @@ export default function EventPage() {
                     <td><span className="ticker-badge">{p.window}</span></td>
                     <td>{p.role === 'repeat_buy' ? 'buy by a repeat sender' : 'earliest buy'}</td>
                     <td className="small">{hm(p.sec)} UTC</td>
-                    <td className="mint">{p.slot ?? 'n/a'}</td>
+                    <td className="mono-cell">{p.slot ?? 'n/a'}</td>
                     <td>
                       {p.status === 'checked' ? (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>

@@ -17,6 +17,7 @@ function explain(f: any): string[] {
   if (f.drop5) out.push('The five tokens with the largest pre-event volume are removed.')
   if (f.roundtrips === 'drop') out.push('Transactions that both buy and sell the token are ignored.')
   if (f.dust) out.push(`Buys worth less than $${f.dust} (per transaction and sender) are ignored.`)
+  if (f.short) out.push('Tokens whose oldest pool was under 24 hours old at listing are included.')
   if (f.from_day || f.until_day) out.push(`Activation dates limited to ${f.from_day ?? 'start'} up to (not including) ${f.until_day ?? 'end'} UTC.`)
   return out
 }
@@ -58,7 +59,9 @@ export default function Study() {
     if (cur.size) set('class', [...cur].sort().join(','))
   }
   const notes = explain(f)
-  const ui = week ? f : { ...f, multi: sp.get('multi') === '1' ? 1 : 0, drop5: sp.get('drop5') === '1' ? 1 : 0, roundtrips: sp.get('roundtrips') ?? 'keep',
+  // exports always carry the exact sample on screen, including the weekly view
+  const exportQ = week ? qs({ from_day: f.from_day, until_day: f.until_day }) : qs(filters)
+  const ui = week ? f : { ...f, multi: sp.get('multi') === '1' ? 1 : 0, short: sp.get('short') === '1' ? 1 : 0, drop5: sp.get('drop5') === '1' ? 1 : 0, roundtrips: sp.get('roundtrips') ?? 'keep',
     min_before: Number(sp.get('min_before') ?? 0), dust: Number(sp.get('dust') ?? 0), class: sp.get('class')?.split(',') ?? ['community', 'protocol'],
     from_day: sp.get('from_day'), until_day: sp.get('until_day') }
   const base = d.baseline
@@ -168,8 +171,8 @@ export default function Study() {
           <button className="ghost" onClick={() => navigator.clipboard?.writeText(location.href).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1400) })}>
             {copied ? 'Link copied' : 'Copy link to this exact report'}
           </button>
-          <a className="btn ghost" href={`/api/v1/studies/${id}/summary.csv${qs(filters)}`}>Download CSV</a>
-          <a className="btn ghost" href={`/api/v1/studies/${id}/card.png${qs(filters)}`} target="_blank" rel="noopener">Share card (PNG)</a>
+          <a className="btn ghost" href={`/api/v1/studies/${id}/summary.csv${exportQ}`}>Download CSV</a>
+          <a className="btn ghost" href={`/api/v1/studies/${id}/card.png${exportQ}`} target="_blank" rel="noopener">Share card (PNG)</a>
         </div>
       </section>
 
@@ -198,6 +201,7 @@ export default function Study() {
           {s.date_cluster_ci95 ? ` Clustering by activation date instead gives ${signed(s.date_cluster_ci95[0], 1)} to ${signed(s.date_cluster_ci95[1], 1)}.` : ''}
         </p>
       )}
+      {s.turnover.tokens > 0 && <p className="meta">Buyer turnover: for <strong>{int(s.turnover.decliners_majority_new)}</strong> of the {int(s.turnover.decliners)} tokens with fewer buying addresses after the listing, most day-after addresses had not bought the day before. Median new share across {int(s.turnover.tokens)} tokens: <strong>{pct(s.turnover.median_new_share)}</strong>. “New” means absent in the prior 24 hours.</p>}
       {s.pct.n > 0 && (
         <p className="meta">
           In percentage terms the median token changed by <strong>{signed(s.pct.median * 100, 0)}%</strong> (N={s.pct.n} with a non-zero baseline; {s.pct.zero_baseline} token{s.pct.zero_baseline === 1 ? '' : 's'} started from zero and {s.pct.zero_baseline === 1 ? 'has' : 'have'} no percentage).
@@ -320,7 +324,7 @@ export default function Study() {
                       {e.mint ? <Link to={`/study/${id}/event/${e.event_id}`}><strong>{e.name}</strong></Link> : <strong>{e.name}</strong>}{' '}
                       <span className="ticker-badge">{e.symbol.toUpperCase()}</span>
                     </td>
-                    <td className="mint" title={e.mint ?? ''}>{shortMint(e.mint)}</td>
+                    <td className="mono-cell" title={e.mint ?? ''}>{shortMint(e.mint)}</td>
                     <td className="small">{stamp(e.t0)}</td>
                     <td className="small">{e.mint ? CLASS_LABEL[e.category] : ''}</td>
                     <td className="num">{int(e.before)}</td>

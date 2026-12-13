@@ -14,7 +14,7 @@ from .config import ALGO
 RT = ("keep", "drop")
 DUST = (0, 1, 10)
 DEFAULT_FILTERS = {"from_day": None, "until_day": None, "class": list(PRIMARY), "multi": 0,
-                   "min_before": 0, "drop5": 0, "roundtrips": "keep", "dust": 0}
+                   "min_before": 0, "drop5": 0, "roundtrips": "keep", "dust": 0, "short": 0}
 PUBLIC_WINDOW_KEYS = ("pages", "legs", "buys", "sells", "buyers", "gross_usd", "reason", "oldest",
                       "roundtrip_sigs", "legs_seen", "refetched")
 
@@ -59,7 +59,8 @@ def build_event(db, e, as_of):
             ev["windows"][label] = {"state": "not_collected"}
             continue
         s = json.loads(w["summary"] or "{}")
-        if w["expires"] is not None and w["expires"] <= as_of:
+        if w["capture_id"] is None or w["expires"] is None or w["expires"] <= as_of:
+            # the cached input expired or was purged before its replacement arrived
             ev["windows"][label] = {"state": "expired"}
             continue
         ev["windows"][label] = dict({k: s[k] for k in PUBLIC_WINDOW_KEYS if k in s}, state=w["state"])
@@ -140,7 +141,8 @@ def build_event(db, e, as_of):
         ev["adjusted"] = d - median(outs)
     for label in ("A", "B", "C"):
         if label in caps:
-            for pr in db.execute("SELECT p.* FROM proof p WHERE json_extract(p.detail,'$.capture')=? ORDER BY p.sig", (caps[label][0],)).fetchall():
+            for pr in db.execute("SELECT p.* FROM proof p WHERE json_extract(p.detail,'$.event')=? AND json_extract(p.detail,'$.window')=? ORDER BY p.sig",
+                                 (e["id"], label)).fetchall():
                 det = json.loads(pr["detail"])
                 ev["evidence"].append({"window": label, "signature": pr["sig"], "slot": pr["slot"], "status": pr["status"],
                                        "verified_at": pr["verified_at"], "sec": det.get("sec"), "role": det.get("role"),
@@ -188,7 +190,7 @@ def normalize_filters(raw=None):
         f["class"] = sorted(set(cl))
     else:
         f["class"] = sorted(f["class"])
-    for k, allowed in (("multi", (0, 1)), ("min_before", (0, 5, 20)), ("drop5", (0, 1)), ("dust", (0, 1, 10))):
+    for k, allowed in (("multi", (0, 1)), ("min_before", (0, 5, 20)), ("drop5", (0, 1)), ("dust", (0, 1, 10)), ("short", (0, 1))):
         if k in raw:
             try:
                 v = int(raw[k])
@@ -232,6 +234,9 @@ def base_reason(e, f):
             return "no_baseline" if label == "A" else "empty_review"
         if st != "complete":
             return BAD.get(st, "incomplete")
+    born = e.get("earliest_pool")
+    if not f["short"] and born and born > e["t0"] - DAY:
+        return "short_baseline"          # the oldest pool seen is under 24h old at T: the "day before" is not a full day
     v = e["variants"].get(vkey(f["roundtrips"], f["dust"]))
     if v is None:
         return "dust_unavailable"
@@ -330,6 +335,14 @@ def aggregate(frame, raw_filters=None):
                      "pooled": {"returned": R, "appeared": F, "rate": R / F if F else None,
                                 "label": "weighted by address-token pairs"},
                      "unavailable": len(inc) - len(rr)}
+    # buyer turnover: how much of the day-after buying came from addresses absent the day before
+    tv = [(e["variants"][vk]["appeared"] / e["variants"][vk]["after"], e["variants"][vk]["delta"]) for e in inc if e["variants"][vk]["after"] > 0]
+    dec = [x for x in tv if x[1] < 0]
+    out["turnover"] = {"tokens": len(tv), "median_new_share": median([x[0] for x in tv]) if tv else None,
+                       "majority_new": sum(x[0] > 0.5 for x in tv), "decliners": len(dec),
+                       "decliners_majority_new": sum(x[0] > 0.5 for x in dec),
+                       "no_post_buyers": len(inc) - len(tv),
+                       "definition": "share of day-after buying addresses that did not buy in the prior 24 hours"}
     for key in ("d7", "d14"):
         dd = [e for e in inc if e["variants"][vk].get(key + "_returned") is not None and e["variants"][vk]["appeared"] > 0]
         out["repeat"][key] = {"tokens": len(dd), "median_rate": median([e["variants"][vk][key + "_returned"] / e["variants"][vk]["appeared"] for e in dd]) if dd else None}
@@ -390,7 +403,8 @@ def aggregate(frame, raw_filters=None):
                       "volume_after": e["volume"]["after"] if e["volume"] else None,
                       "price_change": e["price"]["change"] if e["price"] else None,
                       "shifted_delta": e["shifted"][vk]["delta"] if e["shifted"].get(vk) else None,
-                      "adjusted": e["adjusted"]} for e in inc]
+                      "adjusted": e["adjusted"],
+                      "evidence_checked": sum(1 for x in e.get("evidence", []) if x["status"] == "checked")} for e in inc]
     out["contributing"] = {"delta": [e["id"] for e in inc], "repeat": [e["id"] for e in rr],
                            "timing": [e["id"] for e in both], "comparison": [e["id"] for e in matched]}
     t0s = [e["t0"] for e in ev]

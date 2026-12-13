@@ -5,14 +5,14 @@ export type Point = {
   event_id: string; symbol: string; name: string; mint: string; t0: number; category: string
   before: number; after: number; delta: number; appeared: number; returned: number | null; repeat_ratio: number | null
   volume_before: string | null; volume_after: string | null; price_change: number | null
-  shifted_delta: number | null; adjusted: number | null
+  shifted_delta: number | null; adjusted: number | null; evidence_checked: number
 }
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type Summary = any
 export type StudyView = Envelope & { summary: Summary; baseline: any; filter_options: any; weekly: any }
 export type ApiError = { status: number; code: string; message: string; alternative?: string | null }
 
-export const FILTER_KEYS = ['from_day', 'until_day', 'class', 'multi', 'min_before', 'drop5', 'roundtrips', 'dust'] as const
+export const FILTER_KEYS = ['from_day', 'until_day', 'class', 'multi', 'min_before', 'drop5', 'roundtrips', 'dust', 'short'] as const
 export type Filters = Partial<Record<(typeof FILTER_KEYS)[number], string>>
 
 export function qs(f: Record<string, string | number | undefined | null>) {

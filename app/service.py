@@ -100,8 +100,8 @@ def study_view(pid, raw_filters=None, t=None):
     return out
 
 
-def public_event_row(e, reason):
-    v = e["variants"].get("keep|0") if e.get("variants") else None
+def public_event_row(e, reason, vk="keep|0"):
+    v = e["variants"].get(vk) if e.get("variants") else None
     return {"event_id": e["id"], "coin_id": e["coin_id"], "symbol": e["symbol"], "name": e["name"], "mint": e["mint"],
             "t0": e["t0"], "category": e["category"], "status": e["status"], "platforms": e["platforms"],
             "included": reason is None, "reason": reason,
@@ -134,7 +134,7 @@ def events_view(pid, raw_filters=None, q="", cursor=None, limit=50, tab="all", t
     page = rows[:limit]
     nxt = f"{page[-1]['t0']}|{page[-1]['id']}" if len(rows) > limit else None
     return dict(envelope(got), filters=f, total=len(rows), next_cursor=nxt,
-                events=[public_event_row(e, reasons.get(e["id"])) for e in page])
+                events=[public_event_row(e, reasons.get(e["id"]), study.vkey(f["roundtrips"], f["dust"])) for e in page])
 
 
 EVENT_KEYS = ("id", "coin_id", "symbol", "name", "mint", "category", "issuer", "t0", "status", "platforms", "labels",

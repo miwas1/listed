@@ -157,6 +157,9 @@ def seed(db, as_of=None):
     """Build and publish the synthetic study. Works with no internet connection."""
     s = settings()
     as_of = as_of or now()
+    with tx(db):                                         # reseeding starts clean, so repeated installs give the same study
+        for table in ("comparison", "event_window", "proof", "publication", "job", "activation", "capture", "usage"):
+            db.execute(f"DELETE FROM {table}")
     profs = profiles(as_of)
     clock = lambda: float(as_of)
     cg = CG(db, "CG-fixture-not-a-real-key", rpm=10 ** 9, day_limit=10 ** 9, access_until="9999-12-31",

@@ -24,6 +24,7 @@ export const REASONS: Record<string, string> = {
   outside_dates: 'Outside the selected dates', pending: 'Day-after window has not closed yet', no_baseline: 'No trading in the day before (launch coincides with activation)',
   empty_review: 'No trades reported in the day after; under review', capped: 'Too many trades to page fully within budget', incomplete: 'A window failed validation or could not be fetched',
   not_collected: 'Not collected yet', expired: 'Cached input expired; awaiting refresh', dust_unavailable: 'Dust filter unavailable (a trade has no USD amount)',
+  short_baseline: 'Oldest pool is under 24 hours old at listing (no full day before)',
   below_min_before: 'Fewer prior buying addresses than the minimum', top5_pre_volume: 'Removed: top five by pre-event volume',
   category_stable: 'Stablecoin', category_unknown: 'Unclassified', category_wrapped: 'Wrapped asset', category_tokenized_asset: 'Tokenized asset',
   category_lending_receipt: 'Lending or staking receipt', category_community: 'Community token', category_protocol: 'Protocol token',

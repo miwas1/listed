@@ -23,7 +23,8 @@ function HomeBody({ data }: { data: StudyView }) {
   const [log, setLog] = useState(true)
   const [k, setK] = useState(0)
   const pts = s.points as any[]
-  const order = useMemo(() => [...pts].sort((a, b) => Math.abs(a.delta - (s.median ?? 0)) - Math.abs(b.delta - (s.median ?? 0)) || (a.mint < b.mint ? -1 : 1)), [pts, s.median])
+  // feature tokens whose sampled transactions were checked on Solana first, then the ones closest to the median
+  const order = useMemo(() => [...pts].sort((a, b) => Number(b.evidence_checked >= 2) - Number(a.evidence_checked >= 2) || Math.abs(a.delta - (s.median ?? 0)) - Math.abs(b.delta - (s.median ?? 0)) || (a.mint < b.mint ? -1 : 1)), [pts, s.median])
   const featured = order.length ? order[k % order.length] : null
   const ev = useApi<any>(featured ? `/studies/${data.publication_id}/events/${featured.event_id}` : null)
   const go = (eid: string) => nav(`/study/${data.publication_id}/event/${eid}`)
@@ -41,6 +42,18 @@ function HomeBody({ data }: { data: StudyView }) {
         </p>
         <h1>{s.headline}</h1>
         <p className="dek">{s.subhead}</p>
+        {s.turnover.tokens >= 5 && (
+          <p className="dek">
+            <strong>Yet the buyers changed.</strong> For {int(s.turnover.decliners_majority_new)} of the {int(s.turnover.decliners)} tokens that lost buying addresses, most of the addresses buying
+            after the listing had not bought the day before. Across all {int(s.turnover.tokens)} tokens, the median share of day-after buying addresses that were new is {pct(s.turnover.median_new_share)}.
+          </p>
+        )}
+        <div className="actions">
+          <Link className="btn" to={`/guess/${data.publication_id}`}>Guess where a listing happened</Link>
+          <Link className="btn ghost" to={`/study/${data.publication_id}`}>Challenge this finding</Link>
+          <a className="btn ghost" href={`/api/v1/studies/${data.publication_id}/card.png`} target="_blank" rel="noopener">Share card</a>
+          <a className="btn ghost" href={`/api/v1/studies/${data.publication_id}/summary.csv`}>Download CSV</a>
+        </div>
         <p className="meta">
           <strong>{int(s.n)}</strong> of <strong>{int(s.funnel[0].count)}</strong> recent CoinGecko activations qualify: Solana-only community and protocol tokens with a complete day before
           and day after, activated {day(s.coverage.sample_earliest)} to {day(s.coverage.sample_latest)} (UTC). Every included and excluded token is listed.{' '}
@@ -136,6 +149,11 @@ function HomeBody({ data }: { data: StudyView }) {
             </div>
           </div>
 
+          <p className="meta">
+            Of the {int(featured.after)} addresses buying after the listing, <strong>{int(featured.appeared)}</strong> had not bought the day before and {int(featured.after - featured.appeared)} had.
+            {featured.evidence_checked > 0 ? <> {int(featured.evidence_checked)} sampled transaction{featured.evidence_checked === 1 ? '' : 's'} for this token {featured.evidence_checked === 1 ? 'was' : 'were'} checked on Solana mainnet.</> : null}
+          </p>
+
           <div className="actions">
             <button onClick={() => setK((x) => x + 1)}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -173,6 +191,13 @@ function HomeBody({ data }: { data: StudyView }) {
           )}
         </div>
 
+        {metric === 'mix' && (
+          <div className="legend">
+            <span><span className="dot" style={{ background: '#b9aed0' }} />left: bought the day before only</span>
+            <span><span className="dot" style={{ background: 'var(--ink)' }} />stayed: bought on both days</span>
+            <span><span className="dot" style={{ background: 'var(--green)' }} />new: bought the day after only</span>
+          </div>
+        )}
         {(metric === 'buyers' || metric === 'volume') && (
           <div className="legend">
             <span><span className="sq" style={{ background: 'var(--violet)' }} />day before activation</span>
@@ -199,7 +224,7 @@ function HomeBody({ data }: { data: StudyView }) {
                 {pts.map((p) => (
                   <tr key={p.event_id}>
                     <td><Link to={`/study/${data.publication_id}/event/${p.event_id}`}>{p.name}</Link> <span className="ticker-badge">{p.symbol.toUpperCase()}</span></td>
-                    <td className="mint">{shortMint(p.mint)}</td>
+                    <td className="mono-cell">{shortMint(p.mint)}</td>
                     <td className="num">{int(p.before)}</td>
                     <td className="num">{int(p.after)}</td>
                     <td className="num"><Delta v={p.delta} /></td>
@@ -284,8 +309,7 @@ function HomeBody({ data }: { data: StudyView }) {
         <div className="actions" style={{ margin: 0 }}>
           <Link className="btn" to={`/study/${data.publication_id}`}>Open the full report and filters</Link>
           <Link className="btn ghost" to={`/guess/${data.publication_id}`}>Guess where a listing happened</Link>
-          <a className="btn ghost" href={`/api/v1/studies/${data.publication_id}/card.png`} target="_blank" rel="noopener">Weekly-style share card</a>
-        </div>
+          </div>
       </section>
     </>
   )
@@ -294,6 +318,7 @@ function HomeBody({ data }: { data: StudyView }) {
 function denominator(metric: Metric, s: any, have: number, missing: number) {
   const miss = missing ? ` ${missing} token${missing === 1 ? ' has' : 's have'} this measure unavailable and ${missing === 1 ? 'is' : 'are'} not drawn.` : ''
   if (metric === 'buyers') return `Distinct transaction senders that bought each token, day before vs day after. N = ${have} tokens; ${s.higher} higher, ${s.ties} unchanged, ${s.lower} lower. Median change ${signed(s.median, 1)}.` + miss
+  if (metric === 'mix') return `Distinct buying addresses per token, split by whether they bought the day before, the day after, or both. Sorted by the share of day-after addresses that were new. N = ${have} tokens with at least one buyer after the listing; ${s.turnover.majority_new} had a majority of new addresses.` + miss
   if (metric === 'volume') return `Gross observed swap volume in USD (buys and sells; multi-hop trades can add more than one leg). N = ${have} tokens with every trade priced.` + miss
   if (metric === 'price') return `Median trade price in the hour before activation vs hour 23 to 24 after. N = ${have} tokens with at least three priced trades in both hours.` + miss
   return `Share of new day-one buying addresses that bought again on day two. N = ${have} tokens with a complete second day and at least one new address.` + miss

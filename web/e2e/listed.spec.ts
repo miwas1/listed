@@ -21,7 +21,7 @@ test('headline traces to a token and its checked transactions', async ({ page })
 
 test('filtering out the biggest five changes N, survives reload and resets', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: 'Challenge this finding', exact: true }).click()
+  await page.getByRole('link', { name: 'Challenge this finding', exact: true }).first().click()
   await expect(page.getByText('This is the public default sample')).toBeVisible()
   await page.getByLabel('Remove the five biggest by pre-event volume').click()
   await expect(page.getByLabel('Remove the five biggest by pre-event volume')).toBeChecked()
@@ -68,4 +68,31 @@ test('method page and unknown routes', async ({ page }) => {
   expect(r.status()).toBe(404)
   await page.goto('/study/00000000-0000-4000-8000-000000000000')
   await expect(page.getByText('Not found.')).toBeVisible({ timeout: 15000 })
+})
+
+test('weekly report exports the weekly sample, and the register follows the counting rules', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Challenge this finding', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Latest complete week' }).click()
+  await expect(page.locator('.change')).toContainText(/Showing activations from/)
+  const n = Number(/to (\d+) tokens/.exec(await page.locator('.change').innerText())![1])
+  const href = await page.getByRole('link', { name: 'Download CSV' }).getAttribute('href')
+  expect(href).toContain('from_day=')
+  const csv = await (await page.request.get(href!)).text()
+  expect(csv.split('\n').filter((l) => l.startsWith('token,')).length).toBe(n)
+  // the register table must show the same numbers the filtered chart uses
+  const id = page.url().split('/study/')[1].split('?')[0]
+  const q = '?roundtrips=drop&dust=10'
+  const s = await (await page.request.get(`/api/v1/studies/${id}${q}`)).json()
+  const ev = await (await page.request.get(`/api/v1/studies/${id}/events${q}&tab=eligible&limit=200`)).json()
+  const by = new Map(s.summary.points.map((p: { event_id: string; delta: number }) => [p.event_id, p.delta]))
+  for (const e of ev.events) expect(e.delta).toBe(by.get(e.event_id))
+})
+
+test('home shows the turnover finding and a featured token with checked transactions', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('Yet the buyers changed.')).toBeVisible()
+  await expect(page.getByText(/checked on Solana mainnet/)).toBeVisible()
+  await page.getByRole('button', { name: 'Who is buying' }).click()
+  await expect(page.getByText(/split by whether they bought the day before/)).toBeVisible()
 })

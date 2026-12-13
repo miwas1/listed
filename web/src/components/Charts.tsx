@@ -3,9 +3,9 @@ import EChart, { useChartPalette } from './EChart'
 import type { Point } from '../api/client'
 import { int, pct, signedPct, usd } from '../api/format'
 
-export type Metric = 'buyers' | 'volume' | 'price' | 'repeat'
+export type Metric = 'buyers' | 'mix' | 'volume' | 'price' | 'repeat'
 export const METRICS: { id: Metric; label: string }[] = [
-  { id: 'buyers', label: 'Buying addresses' }, { id: 'volume', label: 'Gross volume' },
+  { id: 'buyers', label: 'Buying addresses' }, { id: 'mix', label: 'Who is buying' }, { id: 'volume', label: 'Gross volume' },
   { id: 'price', label: 'Price' }, { id: 'repeat', label: 'Repeat buying' }]
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -16,6 +16,7 @@ export function metricRows(points: Point[], metric: Metric) {
       const a = p.volume_before === null ? null : Number(p.volume_before), b = p.volume_after === null ? null : Number(p.volume_after)
       return { p, a, b, d: a === null || b === null ? null : b - a }
     }
+    if (metric === 'mix') return { p, a: null, b: null, d: p.after > 0 ? p.appeared / p.after : null }
     if (metric === 'price') return { p, a: null, b: p.price_change, d: p.price_change }
     return { p, a: null, b: p.repeat_ratio, d: p.repeat_ratio }
   })
@@ -30,7 +31,7 @@ export function DotPlot({ points, metric, log, onPick }: { points: Point[]; metr
   const pair = metric === 'buyers' || metric === 'volume'
   const tr = (v: number) => (pair && log ? Math.log1p(Math.max(v, 0)) : v)
   const inv = (v: number) => (pair && log ? Math.expm1(v) : v)
-  const fmt = (v: number) => (metric === 'volume' ? usd(v) : metric === 'buyers' ? int(Math.round(v)) : metric === 'price' ? signedPct(v) : pct(v))
+  const fmt = (v: number) => (metric === 'volume' ? usd(v) : metric === 'buyers' ? int(Math.round(v)) : metric === 'mix' ? int(Math.abs(Math.round(v))) : metric === 'price' ? signedPct(v) : pct(v))
   const names = have.map((r, i) => `${r.p.symbol.toUpperCase().slice(0, 10)}​${'​'.repeat(i % 3)}`)
   const option = useMemo(() => {
     const series: any[] = []
@@ -85,6 +86,10 @@ export function DotPlot({ points, metric, log, onPick }: { points: Point[]; metr
             const dStr = metric === 'buyers' ? (r.d > 0 ? `+${int(r.d)}` : r.d < 0 ? `−${int(Math.abs(r.d))}` : '0') : usd(r.d)
             return head + `Day before: <b>${fmt(r.a!)}</b><br/>Day after: <b>${fmt(r.b!)}</b><br/>Change: <b>${dStr}</b><div style="margin-top:5px;opacity:.7;font-size:11.5px">Click row to trace transactions →</div>`
           }
+          if (metric === 'mix') {
+            const st = r.p.after - r.p.appeared
+            return head + `Left (day before only): ${int(r.p.before - st)}<br/>Stayed (both days): ${int(st)}<br/>New (day after only): ${int(r.p.appeared)}<br/>${pct(r.d)} of day-after buying addresses were new`
+          }
           if (metric === 'price') return head + `Median trade price (hr −1 vs hr 23–24): <b>${signedPct(r.d)}</b>`
           return head + `<b>${int(r.p.returned)}</b> of <b>${int(r.p.appeared)}</b> new day-one addresses bought again (${pct(r.d)})`
         },
@@ -129,7 +134,7 @@ export function EventChart({ series, t0, candles, height = 300 }: { series: { st
     const hasPrice = price.size > 3
     return {
       animation: false, textStyle: baseText,
-      grid: { left: 48, right: hasPrice ? 60 : 18, top: 34, bottom: 44 },
+      grid: { left: 48, right: hasPrice ? 60 : 18, top: 52, bottom: 44 },
       tooltip: {
         trigger: 'axis', confine: true,
         axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(148,163,184,0.12)' } },
@@ -153,11 +158,11 @@ export function EventChart({ series, t0, candles, height = 300 }: { series: { st
         axisTick: { alignWithLabel: true, lineStyle: { color: C.rule } },
       },
       yAxis: [{
-        type: 'value', name: 'buyers / hour', nameTextStyle: { align: 'left', color: C.muted, fontSize: 11.5 },
+        type: 'value', name: 'buyers / hr', nameGap: 10, nameTextStyle: { align: 'left', color: C.muted, fontSize: 11 },
         minInterval: 1, axisLabel: { color: C.muted },
         splitLine: { lineStyle: { color: C.rule, type: 'dashed' } },
       }, ...(hasPrice ? [{
-        type: 'value', name: 'price (USD)', nameTextStyle: { color: C.muted, fontSize: 11.5 },
+        type: 'value', name: 'price (USD)', nameGap: 10, nameTextStyle: { color: C.muted, fontSize: 11 },
         scale: true, splitLine: { show: false },
         axisLabel: { color: C.muted, formatter: (v: number) => (v < 1 ? v.toPrecision(3) : v.toFixed(2)) },
       }] : [])],
@@ -172,7 +177,7 @@ export function EventChart({ series, t0, candles, height = 300 }: { series: { st
           lineStyle: { color: C.ink, width: 2, type: 'solid' },
           label: {
             formatter: 'T · activation', color: C.badgeText, backgroundColor: C.badgeBg,
-            padding: [3, 8], borderRadius: 6, fontWeight: 700, fontSize: 11, distance: 6,
+            padding: [2, 7], borderRadius: 5, fontWeight: 700, fontSize: 10.5, distance: 22,
           },
           data: [{ xAxis: 47.5 }],
         },

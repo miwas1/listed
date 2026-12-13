@@ -15,6 +15,15 @@ def _day(t):
     return datetime.fromtimestamp(t, timezone.utc).strftime("%-d %b %Y") if t else "n/a"
 
 
+def _query(f):
+    """Only the non-default filters, so the link reopens the exact report."""
+    from urllib.parse import urlencode
+    from .study import normalize_filters
+    base = normalize_filters()
+    diff = {k: (",".join(v) if isinstance(v, list) else v) for k, v in f.items() if v != base[k] and v is not None}
+    return "?" + urlencode(diff, safe=",") if diff else ""
+
+
 def card_fields(env, s, origin, title="Listed"):
     """Source values for the card; tests compare these with the API and CSV."""
     return {"title": title, "headline": s["headline"], "subhead": s["subhead"], "n": s["n"], "median": s["median"],
@@ -23,7 +32,7 @@ def card_fields(env, s, origin, title="Listed"):
             "as_of": f"As of {datetime.fromtimestamp(env['as_of'], timezone.utc).strftime('%-d %b %Y %H:%M')} UTC",
             "unit": "distinct buying addresses, day after vs day before CoinGecko activation",
             "source": "Data by CoinGecko API · on-chain data via GeckoTerminal · counts computed by Listed",
-            "link": f"{origin}/study/{env['publication_id']}", "synthetic": env["mode"] == "fixture",
+            "link": f"{origin}/study/{env['publication_id']}" + _query(s["filters"]), "synthetic": env["mode"] == "fixture",
             "edited": not s["is_default"]}
 
 
