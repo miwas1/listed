@@ -19,7 +19,7 @@
 ## Deviations from PLAN.md (deliberate, documented)
 
 - One capture pages a 24h window up to 160 pages instead of 40 then six-hour slices; coverage and budget are the same. Secondary windows (shifted, chart context, peers) cap at 40.
-- The first backfill ran four collector processes in parallel (job leases make this safe); steady state can run one.
+- The hosted VM runs seven collector processes at 65 requests/minute each (455 of the 500 limit); job leases make this safe. Follow-up and publish cycles are five minutes.
 - The private cache is not separately encrypted; it relies on the VM's encrypted disk. Sender addresses are HMAC tags only.
 - CG_RPM and CG_DAY_LIMIT were raised for the backfill after checking /key (500k credits, single project on this key).
 - Peer candidates come from later activations in the same feed; megafilter-based discovery and holder series are not built.
