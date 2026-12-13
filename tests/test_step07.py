@@ -78,6 +78,22 @@ class Step07(unittest.TestCase):
             r.get_transaction("x")
         self.assertEqual((e.exception.kind, e.exception.reason), ("request", "rpc_error_-32015"))
 
+    def test_unsupported_version_is_retried_at_version_1(self):
+        db = fresh_db()
+        T = NOW - 5 * DAY
+        eid = make(db, "v1", MINT, T, {"A": [("a", True)], "B": [("a", True)]})
+        asked = []
+        def h(req):
+            body = json.loads(req.content)
+            v = body["params"][1]["maxSupportedTransactionVersion"]
+            asked.append(v)
+            if v == 0:
+                return httpx.Response(200, json={"jsonrpc": "2.0", "id": body["id"], "error": {"code": -32015, "message": "version"}})
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": body["id"], "result": tx_result(body["params"][0], "a", MINT)})
+        evidence.verify_event(db, rpc_with(h), TAG, eid, MINT, T, t=NOW)
+        self.assertEqual(asked, [0, 1, 0, 1])
+        self.assertEqual({r[0] for r in db.execute("SELECT status FROM proof")}, {"checked"})
+
     def test_shifted_windows_do_not_overlap_event_windows(self):
         from app.windows import bounds
         T = 1_000_000

@@ -78,7 +78,12 @@ def verify_event(db, rpc, tag, event_id, mint, t0, t=None):
                 db.execute("UPDATE proof SET detail=json_set(detail,'$.capture',?) WHERE sig=?", (cap, r["sig"]))
             continue
         try:
-            res = rpc.get_transaction(r["sig"])
+            try:
+                res = rpc.get_transaction(r["sig"])
+            except ProviderError as e:
+                if e.reason != "rpc_error_-32015":
+                    raise
+                res = rpc.get_transaction(r["sig"], max_version=1)   # unsupported version: raise the ceiling explicitly
             status, slot, checks = check_transaction(res, r["sig"], mint, r["sender_tag"], tag, r["sec"])
         except ProviderError as e:
             if e.kind == "request":
@@ -105,6 +110,6 @@ def plan(db, t):
     n = 0
     for e in db.execute("SELECT a.id,a.mint,a.t0 FROM activation a WHERE a.status='ok' AND EXISTS("
                         "SELECT 1 FROM event_window w WHERE w.event_id=a.id AND w.subject=a.mint AND w.label='B' AND w.state='complete')").fetchall():
-        if jobs.enqueue(db, "evidence", {"event": e["id"], "mint": e["mint"], "t0": e["t0"]}, due=t + 30, bucket=str(t // (6 * 3600))):
+        if jobs.enqueue(db, "evidence", {"event": e["id"], "mint": e["mint"], "t0": e["t0"]}, due=t + 30, bucket=str(t // 3600)):
             n += 1
     return n
