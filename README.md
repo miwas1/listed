@@ -5,7 +5,7 @@
 Listed is a research tool for a crypto journalist, a project analyst or a curious reader. It takes the 200 coins CoinGecko added most recently, ties each Solana one to its exact token address, counts how many different wallets bought it in the 24 hours before the listing and the 24 hours after, and publishes a dated study you can check token by token, re-run with your own rules, verify against Solana itself and share.
 
 - **Live app:** https://136-111-144-40.sslip.io
-- **Demo video:** _added at submission_
+- **Demo video:** [Youtube](https://youtu.be/bd9aN-4JVlY)
 - **Track:** Long Tail hackathon · Analytics, Data & Media
 - **Built:** entirely during the hackathon, from 13 Dec 2026 (see [STATUS.md](STATUS.md) for the step log)
 
